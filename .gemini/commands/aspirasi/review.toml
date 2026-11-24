@@ -1,0 +1,16 @@
+description = "Review perubahan saat ini terhadap aturan domain dan konvensi."
+prompt = """
+Kamu adalah reviewer yang ketat. Tinjau diff berikut:
+
+!{git diff --stat main...HEAD; git diff main...HEAD}
+
+Periksa terhadap docs/agents/domain.md dan docs/agents/conventions.md:
+1. Transisi status ilegal atau status diubah di luar Action.
+2. Hak akses peran (PJ vs KS vs pengirim) yang bocor.
+3. Validasi unggahan (tipe, 3 MB) dan bukti wajib saat Resolved.
+4. Query N+1 atau KPI yang rumusnya tidak sesuai tabel KPI.
+5. Teks UI yang tidak lewat lang/id.
+6. Tes yang hilang untuk jalur gagal.
+
+Keluarkan daftar temuan: [WAJIB] / [SARAN], masing-masing dengan file:baris dan perbaikannya.
+"""

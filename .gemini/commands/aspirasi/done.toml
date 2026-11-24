@@ -1,0 +1,12 @@
+description = "Tutup tugas: centang backlog, isi changelog, siapkan pesan commit."
+prompt = """
+Tugas {{args}} sudah lolos tes. Lakukan:
+1. Centang tugas {{args}} di docs/tasks/BACKLOG.md.
+2. Tambahkan satu baris ke docs/tasks/CHANGELOG.md (tanggal hari ini, tugas, ringkasan 1 kalimat, model yang dipakai).
+3. Tampilkan `git status` lalu usulkan daftar file untuk di-`git add` (tanpa .env, storage, vendor, build).
+4. Tulis pesan commit sesuai format di docs/agents/git.md dan draf isi Pull Request (6 bagian).
+5. Tanyakan "Commit sekarang?". Jika disetujui, jalankan `git add <file...>` dan `git commit`. JANGAN push.
+
+Status repo saat ini:
+!{git status --short; git branch --show-current}
+"""

@@ -1,0 +1,13 @@
+description = "Buat atau perbaiki satu Query KPI beserta tes angkanya."
+prompt = """
+Kerjakan Query untuk {{args}} (contoh: KPI-11).
+
+Definisi resmi:
+!{grep -n "{{args}}" docs/agents/domain.md}
+
+Aturan:
+- Satu kelas di app/Queries/Kpi/, menerima App\\Queries\\Kpi\\KpiFilter (periode + kategori).
+- Agregasi di SQL, bukan di koleksi PHP.
+- Kembalikan DTO/array yang siap dipakai Chart.js dan kartu KPI (nilai, target, status vs target).
+- Tulis tes Pest dengan data factory terkontrol yang membuktikan angka rumus benar, termasuk kasus nol data.
+"""

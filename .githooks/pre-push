@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Tolak push dari sesi agent (Gemini CLI menyetel GEMINI_CLI=1) dan push langsung ke main/develop.
+set -euo pipefail
+if [[ "${GEMINI_CLI:-}" == "1" ]]; then
+  echo "✖ Push hanya boleh dilakukan manusia, bukan agent." >&2
+  exit 1
+fi
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ "$remote_ref" == "refs/heads/main" || "$remote_ref" == "refs/heads/develop" ]]; then
+    echo "✖ Jangan push langsung ke ${remote_ref#refs/heads/}. Buat Pull Request." >&2
+    exit 1
+  fi
+done

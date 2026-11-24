@@ -1,0 +1,18 @@
+description = "Buat rencana implementasi untuk satu tugas backlog (tanpa menulis kode)."
+prompt = """
+Kamu akan merencanakan tugas {{args}} dari backlog berikut:
+
+!{grep -n -A2 "{{args}}" docs/tasks/BACKLOG.md}
+
+Struktur route saat ini:
+!{php artisan route:list --except-vendor 2>/dev/null | head -80}
+
+Tulis rencana dengan format:
+1. Ringkasan tujuan (1-2 kalimat) dan kriteria terima.
+2. Daftar file yang akan dibuat/diubah (path lengkap) beserta alasannya.
+3. Migrasi yang dibutuhkan (jika ada).
+4. Daftar tes Pest yang akan ditulis.
+5. Risiko atau hal yang belum jelas dari docs/agents/domain.md.
+
+JANGAN menulis kode. Akhiri dengan pertanyaan: "Rencana disetujui?"
+"""

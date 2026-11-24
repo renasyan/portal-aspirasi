@@ -1,0 +1,12 @@
+description = "Setup project dari kit: jalankan scripts/setup.sh dan pandu langkah manual."
+prompt = """
+Ikuti bagian "Untuk agent: instruksi setup" di README.md berikut:
+
+@{README.md}
+
+Kondisi folder saat ini:
+!{ls -a; test -f artisan && echo "ARTISAN: ada" || echo "ARTISAN: belum ada"}
+
+Jalankan `bash scripts/setup.sh {{args}}`. Patuhi semua larangan di README (tidak boost:install, tidak membuat remote, tidak push).
+Akhiri dengan ringkasan: langkah sukses, peringatan, dan langkah manual yang tersisa.
+"""

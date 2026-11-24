@@ -1,0 +1,4 @@
+# Daftar kata/frasa tidak pantas (satu per baris, huruf kecil). Baris diawali '#' diabaikan.
+# Isi oleh tim bersama pihak sekolah sebelum rilis. Contoh format:
+# katakasar1
+# frasa kasar dua

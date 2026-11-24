@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Portal Aspirasi — pagar sebelum commit. Aktifkan: git config core.hooksPath .githooks
+set -euo pipefail
+
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo detached)"
+has_commits="$(git rev-parse --verify -q HEAD >/dev/null && echo yes || echo no)"
+# Commit pertama (inisialisasi repo) boleh di main.
+if [[ "$has_commits" == "yes" && ( "$branch" == "main" || "$branch" == "develop" ) ]]; then
+  echo "✖ Dilarang commit langsung ke '$branch'. Buat branch: git switch -c feat/T-xx-nama" >&2
+  exit 1
+fi
+
+staged="$(git diff --cached --name-only --diff-filter=ACM)"
+
+forbidden_regex='(^|/)\.env($|\.)|^vendor/|^node_modules/|^storage/|^public/build/|\.sql$|\.sqlite$'
+bad="$(echo "$staged" | grep -E "$forbidden_regex" | grep -v '^\.env\.example$' || true)"
+if [[ -n "$bad" ]]; then
+  echo "✖ File berikut tidak boleh di-commit:" >&2
+  echo "$bad" >&2
+  exit 1
+fi
+
+php_files="$(echo "$staged" | grep -E '\.php$' || true)"
+if [[ -n "$php_files" && -x vendor/bin/pint ]]; then
+  if ! vendor/bin/pint --test $php_files >/dev/null; then
+    echo "✖ Format kode belum rapi. Jalankan: ./vendor/bin/pint" >&2
+    exit 1
+  fi
+fi
+
+if echo "$staged" | grep -qE '^docs/PRD\.md$'; then
+  echo "⚠ docs/PRD.md berubah. Pastikan perubahan ini disetujui tim dan dicatat di docs/DECISIONS.md." >&2
+fi
+exit 0

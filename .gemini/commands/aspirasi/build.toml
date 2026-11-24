@@ -1,0 +1,12 @@
+description = "Implementasikan tugas sesuai rencana yang sudah disetujui."
+prompt = """
+Implementasikan tugas {{args}} PERSIS sesuai rencana yang sudah disetujui di sesi ini.
+
+Aturan:
+- Ikuti docs/agents/architecture.md dan docs/agents/conventions.md.
+- Status hanya berubah lewat Action dan AspirationStatus::canTransitionTo().
+- Teks UI di lang/id/.
+- Jika perlu menyimpang dari rencana, berhenti dan jelaskan alasannya dulu.
+
+Setelah selesai, jalankan ./vendor/bin/pint lalu tampilkan ringkasan file yang berubah.
+"""

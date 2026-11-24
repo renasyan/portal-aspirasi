@@ -1,0 +1,11 @@
+{
+  "context": {
+    "fileName": ["PORTAL.md", "GEMINI.md", "AGENTS.md"]
+  },
+  "mcpServers": {
+    "laravel-boost": {
+      "command": "php",
+      "args": ["artisan", "boost:mcp"]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# Salin ke ~/.gemini/policies/portal-aspirasi.toml
+# (Policy level proyek di .gemini/policies/ belum aktif di Gemini CLI, jadi harus di level user.)
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = "git push"
+decision = "deny"
+priority = 200
+denyMessage = "Push hanya dilakukan manusia (docs/agents/git.md)."
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["git reset --hard", "git clean", "git rebase", "git commit --amend", "git commit --no-verify", "git commit -n", "git config core.hooksPath", "git checkout main", "git switch main"]
+decision = "deny"
+priority = 200
+denyMessage = "Perintah git ini dilarang untuk agent (docs/agents/git.md)."
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["rm -rf", "php artisan db:wipe", "php artisan migrate:reset"]
+decision = "deny"
+priority = 200
+denyMessage = "Perintah penghapusan massal dilarang untuk agent."
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["git commit", "composer require", "composer remove", "npm install", "php artisan migrate:fresh"]
+decision = "ask_user"
+priority = 150

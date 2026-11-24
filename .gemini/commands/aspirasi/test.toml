@@ -1,0 +1,12 @@
+description = "Tulis dan jalankan tes untuk tugas sampai hijau."
+prompt = """
+Tulis tes Pest untuk tugas {{args}} berdasarkan kriteria terimanya:
+
+!{grep -n -A2 "{{args}}" docs/tasks/BACKLOG.md}
+
+Hasil tes saat ini:
+!{php artisan test --compact 2>&1 | tail -40}
+
+Perbaiki KODE (bukan tes) sampai semua tes hijau. Dilarang melemahkan atau menghapus assertion.
+Laporkan hasil akhir `php artisan test`.
+"""
