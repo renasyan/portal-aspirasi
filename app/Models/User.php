@@ -1,21 +1,35 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\ActivationStatus;
+use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable([
+    'username',
+    'name',
+    'email',
+    'class_name',
+    'password',
+    'activation_status',
+    'activated_at',
+    'activated_by',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -27,6 +41,34 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'activation_status' => ActivationStatus::class,
+            'activated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<self, $this>
+     */
+    public function activator(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'activated_by');
+    }
+
+    public function primaryRole(): ?Role
+    {
+        $roleNames = $this->getRoleNames();
+
+        foreach (Role::cases() as $role) {
+            if ($roleNames->contains($role->value)) {
+                return $role;
+            }
+        }
+
+        return null;
+    }
+
+    public function homeRoute(): string
+    {
+        return $this->primaryRole()?->homeRoute() ?? 'login';
     }
 }

@@ -1,47 +1,330 @@
-<x-guest-layout>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+@php
+    $oldUsername = (string) old('username', '');
+    $initialRole = old('account_type');
+    $initialIdentifier = old('identifier');
 
-    <form method="POST" action="{{ route('login') }}">
-        @csrf
+    if ($initialRole === null) {
+        if ($oldUsername !== '' && str_starts_with($oldUsername, '001')) {
+            $initialRole = 'siswa';
+            $initialIdentifier = substr($oldUsername, 3);
+        } elseif ($oldUsername !== '' && str_starts_with($oldUsername, '002')) {
+            $initialRole = 'ortu';
+            $initialIdentifier = substr($oldUsername, 3);
+        } elseif ($oldUsername !== '') {
+            $initialRole = 'petugas';
+            $initialIdentifier = $oldUsername;
+        } else {
+            $initialRole = 'siswa';
+            $initialIdentifier = '';
+        }
+    }
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+    $roleConfig = [
+        'siswa' => [
+            'label' => __('auth.role_siswa'),
+            'prefix' => '001',
+            'placeholder' => __('auth.placeholder_nisn'),
+            'inputmode' => 'numeric',
+        ],
+        'ortu' => [
+            'label' => __('auth.role_ortu'),
+            'prefix' => '002',
+            'placeholder' => __('auth.placeholder_nisn'),
+            'inputmode' => 'numeric',
+        ],
+        'guru' => [
+            'label' => __('auth.role_guru'),
+            'prefix' => '',
+            'placeholder' => __('auth.placeholder_nip'),
+            'inputmode' => 'numeric',
+        ],
+        'petugas' => [
+            'label' => __('auth.role_petugas'),
+            'prefix' => '',
+            'placeholder' => __('auth.placeholder_petugas'),
+            'inputmode' => 'text',
+        ],
+    ];
+@endphp
+
+<x-auth-layout :title="__('auth.header_title')">
+    {{-- Header --}}
+    <header class="grid w-full shrink-0 grid-cols-[44px_1fr_44px] items-center border-b border-slate-200/70 pb-[14px]">
+        <div class="h-[44px] w-[44px]" aria-hidden="true"></div>
+
+        <div class="flex flex-col items-center text-center">
+            <span class="text-[14px] font-extrabold leading-[17.5px] tracking-[-0.35px] text-[#020617]">
+                {{ __('auth.header_title') }}
+            </span>
+            <span class="mt-[2px] text-[12px] font-medium leading-[16px] text-slate-500">
+                {{ __('auth.school_name') }}
+            </span>
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+        <div class="flex h-[44px] w-[44px] items-center justify-center justify-self-end rounded-[12px] border border-[#fed7aa] bg-[#fff7ed]" aria-hidden="true">
+            <img
+                src="{{ asset('images/auth/header-school-badge.svg') }}"
+                width="20"
+                height="20"
+                alt=""
+                class="block shrink-0"
+            />
+        </div>
+    </header>
 
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
+    {{-- Hero Section --}}
+    <section class="flex h-[380px] w-full shrink-0 flex-col items-center justify-center py-[40px]">
+        <div class="relative mb-[24px] h-[72px] w-[172px] shrink-0" aria-hidden="true">
+            {{-- Left avatar card --}}
+            <div class="absolute left-0 top-[2px] flex h-[58px] w-[58px] -rotate-3 items-start justify-center overflow-hidden rounded-[20px] border-2 border-white bg-[#dbeafe] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+                <img
+                    src="{{ asset('images/auth/avatar-left.svg') }}"
+                    width="48"
+                    height="48"
+                    alt=""
+                    class="block shrink-0"
+                />
+            </div>
+
+            {{-- Right avatar card --}}
+            <div class="absolute right-0 top-[2px] flex h-[58px] w-[58px] rotate-3 items-start justify-center overflow-hidden rounded-[20px] border-2 border-white bg-[#ccfbf1] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+                <img
+                    src="{{ asset('images/auth/avatar-right.svg') }}"
+                    width="48"
+                    height="48"
+                    alt=""
+                    class="block shrink-0"
+                />
+            </div>
+
+            {{-- Center avatar card --}}
+            <div class="absolute left-[50px] top-0 z-10 flex h-[72px] w-[72px] items-start justify-center overflow-hidden rounded-[24px] border-2 border-white bg-[#ffedd5] shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]">
+                <img
+                    src="{{ asset('images/auth/avatar-center.svg') }}"
+                    width="56"
+                    height="56"
+                    alt=""
+                    class="block shrink-0"
+                />
+            </div>
+        </div>
+
+        <h1 class="text-center text-[26px] font-extrabold leading-[30.68px] tracking-[-0.65px] text-[#020617]">
+            {{ __('auth.hero_title_prefix') }}
+            <span class="ml-0.5 inline-block -rotate-2 align-baseline font-display text-[36px] font-bold leading-[42.48px] tracking-[-0.65px] text-[#c2410c]">
+                {{ __('auth.hero_title_accent') }}
+            </span>
+        </h1>
+
+        <p class="mt-[8px] max-w-[295px] text-center text-[13.5px] font-medium leading-[21.938px] text-[#475569]">
+            {{ __('auth.hero_subtitle') }}
+        </p>
+    </section>
+
+    {{-- Form Card + Footer --}}
+    <main class="flex w-full flex-1 flex-col justify-between">
+        <div class="w-full rounded-[16px] border border-slate-200/80 bg-white p-[20px] shadow-[0_10px_15px_rgba(15,23,42,0.07),0_2px_4px_rgba(15,23,42,0.03)]">
+            <x-auth-session-status class="mb-4 text-[13px] font-medium text-emerald-700" :status="session('status')" />
+
+            <form
+                method="POST"
+                action="{{ route('login') }}"
+                x-data="{
+                    roles: @js($roleConfig),
+                    accountType: @js($initialRole),
+                    roleMenuOpen: false,
+                    identifier: @js((string) $initialIdentifier),
+                    showPassword: false,
+                    get activeRole() {
+                        return this.roles[this.accountType] ?? this.roles.siswa;
+                    },
+                    get fullUsername() {
+                        const clean = this.identifier.trim();
+                        if (!clean) {
+                            return '';
+                        }
+                        return this.activeRole.prefix + clean;
+                    },
+                    selectRole(key) {
+                        this.accountType = key;
+                        this.roleMenuOpen = false;
+                    }
+                }"
+            >
+                @csrf
+                <input type="hidden" name="account_type" :value="accountType" />
+                <input type="hidden" name="username" :value="fullUsername" />
+
+                {{-- Identitas akun --}}
+                <div class="pt-[4px]">
+                    <label for="identifier" class="block text-[13px] font-bold leading-[19.5px] text-[#1e293b]">
+                        {{ __('auth.username_label') }}
+                    </label>
+
+                    <div class="mt-[6px] grid grid-cols-[118px_1fr] gap-[8px]">
+                        {{-- Role dropdown --}}
+                        <div class="relative h-[50px]" x-on:click.outside="roleMenuOpen = false" x-on:keydown.escape.window="roleMenuOpen = false">
+                            <button
+                                id="account_type"
+                                type="button"
+                                x-on:click="roleMenuOpen = !roleMenuOpen"
+                                aria-haspopup="listbox"
+                                :aria-expanded="roleMenuOpen.toString()"
+                                aria-label="{{ __('auth.account_type_aria') }}"
+                                class="flex h-[50px] w-full items-center justify-between rounded-[12px] border border-slate-200/90 bg-slate-50/70 pl-[14px] pr-[10px] text-left text-[14px] font-semibold leading-[20px] text-[#0f172a] transition hover:bg-slate-100/70 focus:border-[#f97316] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#f97316]/20"
+                            >
+                                <span x-text="activeRole.label" class="truncate"></span>
+                                <img
+                                    src="{{ asset('images/auth/chevron-down.svg') }}"
+                                    width="16"
+                                    height="16"
+                                    alt=""
+                                    aria-hidden="true"
+                                    class="block shrink-0 transition-transform duration-150"
+                                    :class="roleMenuOpen ? 'rotate-180' : ''"
+                                />
+                            </button>
+
+                            <ul
+                                x-show="roleMenuOpen"
+                                x-cloak
+                                x-transition.opacity.duration.120ms
+                                role="listbox"
+                                aria-label="{{ __('auth.account_type_aria') }}"
+                                class="absolute left-0 top-[56px] z-20 w-[148px] overflow-hidden rounded-[12px] border border-slate-200/90 bg-white p-1 shadow-[0_10px_20px_rgba(15,23,42,0.12)]"
+                            >
+                                @foreach ($roleConfig as $roleKey => $roleMeta)
+                                    <li role="option" :aria-selected="(accountType === '{{ $roleKey }}').toString()">
+                                        <button
+                                            type="button"
+                                            x-on:click="selectRole('{{ $roleKey }}')"
+                                            class="flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[13.5px] font-semibold transition"
+                                            :class="accountType === '{{ $roleKey }}' ? 'bg-[#fff7ed] text-[#c2410c]' : 'text-[#0f172a] hover:bg-slate-50'"
+                                        >
+                                            <span>{{ $roleMeta['label'] }}</span>
+                                        </button>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+
+                        {{-- Prefix + Identifier input --}}
+                        <div class="flex h-[50px] items-center overflow-hidden rounded-[12px] border border-slate-200/90 bg-slate-50/70 transition focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                            <template x-if="activeRole.prefix !== ''">
+                                <div class="flex shrink-0 items-center">
+                                    <span
+                                        x-text="activeRole.prefix"
+                                        class="pl-[12px] pr-[10px] font-mono text-[13px] font-bold leading-[19.5px] text-[#475569]"
+                                    ></span>
+                                    <span class="h-[20px] w-px bg-slate-300/80" aria-hidden="true"></span>
+                                </div>
+                            </template>
+
+                            <input
+                                id="identifier"
+                                name="identifier"
+                                type="text"
+                                x-model="identifier"
+                                :placeholder="activeRole.placeholder"
+                                :inputmode="activeRole.inputmode"
+                                required
+                                autocomplete="username"
+                                class="h-full w-full min-w-0 border-0 bg-transparent px-[10px] text-[14px] font-semibold text-[#0f172a] placeholder:font-semibold placeholder:text-[#94a3b8] focus:outline-none focus:ring-0"
+                            />
+                        </div>
+                    </div>
+
+                    @if ($errors->has('username'))
+                        <ul class="mt-[6px] space-y-1 text-[12px] font-medium text-red-600">
+                            @foreach ($errors->get('username') as $message)
+                                <li>{{ $message }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+
+                {{-- Kata sandi --}}
+                <div class="pt-[16px]">
+                    <label for="password" class="block text-[13px] font-bold leading-[19.5px] text-[#1e293b]">
+                        {{ __('auth.password_label') }}
+                    </label>
+
+                    <div class="mt-[6px] flex h-[50px] items-center rounded-[12px] border border-slate-200/90 bg-slate-50/70 transition focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                        <div class="flex shrink-0 items-center pl-[14px]" aria-hidden="true">
+                            <img
+                                src="{{ asset('images/auth/lock-icon.svg') }}"
+                                width="20"
+                                height="20"
+                                alt=""
+                                class="block shrink-0"
+                            />
+                        </div>
+
+                        <input
+                            id="password"
                             name="password"
-                            required autocomplete="current-password" />
+                            :type="showPassword ? 'text' : 'password'"
+                            placeholder="{{ __('auth.placeholder_password') }}"
+                            required
+                            autocomplete="current-password"
+                            class="h-full w-full min-w-0 border-0 bg-transparent pl-[12px] pr-[6px] text-[14px] font-semibold text-[#0f172a] placeholder:font-semibold placeholder:text-[#94a3b8] focus:outline-none focus:ring-0"
+                        />
 
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+                        <button
+                            type="button"
+                            x-on:click="showPassword = !showPassword"
+                            :aria-label="showPassword ? '{{ __('auth.toggle_password_hide') }}' : '{{ __('auth.toggle_password_show') }}'"
+                            :aria-pressed="showPassword.toString()"
+                            class="mr-[4px] flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[8px] transition hover:bg-slate-200/50 focus:outline-none focus:ring-2 focus:ring-[#f97316]/30"
+                        >
+                            <img
+                                src="{{ asset('images/auth/eye-icon.svg') }}"
+                                width="20"
+                                height="20"
+                                alt=""
+                                class="block shrink-0 transition-opacity"
+                                :class="showPassword ? 'opacity-100' : 'opacity-75'"
+                            />
+                        </button>
+                    </div>
+
+                    @if ($errors->has('password'))
+                        <ul class="mt-[6px] space-y-1 text-[12px] font-medium text-red-600">
+                            @foreach ($errors->get('password') as $message)
+                                <li>{{ $message }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+
+                {{-- Action Row --}}
+                <div class="flex items-center justify-between pt-[24px]">
+                    @if (Route::has('password.request'))
+                        <a
+                            href="{{ route('password.request') }}"
+                            class="inline-flex min-h-[44px] items-center rounded-[8px] px-[4px] text-[13px] font-semibold leading-[19.5px] text-[#475569] transition hover:text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-[#f97316]/30"
+                        >
+                            {{ __('auth.forgot_password') }}
+                        </a>
+                    @else
+                        <span></span>
+                    @endif
+
+                    <button
+                        type="submit"
+                        class="inline-flex h-[48px] items-center justify-center rounded-[12px] bg-[#f97316] px-[32px] text-[15px] font-extrabold leading-[22.5px] text-[#0f172a] shadow-[0_10px_20px_-4px_rgba(249,115,22,0.42)] transition hover:bg-[#ea580c] focus:outline-none focus:ring-2 focus:ring-[#f97316] focus:ring-offset-2 active:bg-[#c2410c]"
+                    >
+                        {{ __('auth.login_button') }}
+                    </button>
+                </div>
+            </form>
         </div>
 
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-            </label>
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </div>
-    </form>
-</x-guest-layout>
+        {{-- Footer --}}
+        <footer class="pt-[20px] text-center">
+            <p class="text-[12px] font-medium leading-[16px] text-[#64748b]">
+                {{ __('auth.footer_text') }}
+            </p>
+        </footer>
+    </main>
+</x-auth-layout>

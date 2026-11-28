@@ -12,7 +12,9 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Plus Jakarta Sans', 'Figtree', ...defaultTheme.fontFamily.sans],
+                display: ['Caveat', 'cursive'],
+                mono: ['Consolas', ...defaultTheme.fontFamily.mono],
             },
         },
     },
