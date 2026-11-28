@@ -1,19 +1,14 @@
 <?php
 
-test('registration screen can be rendered', function () {
-    $response = $this->get('/register');
+declare(strict_types=1);
 
-    $response->assertStatus(200);
-});
+it('menonaktifkan pendaftaran publik karena akun dikelola oleh PJ', function (): void {
+    $this->get('/register')->assertNotFound();
 
-test('new users can register', function () {
-    $response = $this->post('/register', [
+    $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ]);
-
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    ])->assertNotFound();
 });
