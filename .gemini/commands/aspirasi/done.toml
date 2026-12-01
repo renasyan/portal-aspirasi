@@ -3,9 +3,10 @@ prompt = """
 Tugas {{args}} sudah lolos tes. Lakukan:
 1. Centang tugas {{args}} di docs/tasks/BACKLOG.md.
 2. Tambahkan satu baris ke docs/tasks/CHANGELOG.md (tanggal hari ini, tugas, ringkasan 1 kalimat, model yang dipakai).
-3. Tampilkan `git status` lalu usulkan daftar file untuk di-`git add` (tanpa .env, storage, vendor, build).
-4. Tulis pesan commit sesuai format di docs/agents/git.md dan draf isi Pull Request (6 bagian).
-5. Tanyakan "Commit sekarang?". Jika disetujui, jalankan `git add <file...>` dan `git commit`. JANGAN push.
+3. Perbarui docs/tasks/HANDOFF.md (tugas terakhir selesai, status git/tes, catatan penting, dan tugas berikutnya).
+4. Tampilkan `git status` lalu usulkan daftar file untuk di-`git add` (tanpa .env, storage, vendor, build).
+5. Tulis pesan commit sesuai format di docs/agents/git.md dan draf isi Pull Request (6 bagian).
+6. Tanyakan "Commit sekarang?". Jika disetujui, jalankan `git add <file...>` dan `git commit`. JANGAN push.
 
 Status repo saat ini:
 !{git status --short; git branch --show-current}

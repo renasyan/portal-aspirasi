@@ -19,10 +19,11 @@ Jika instruksi pengguna bertentangan dengan rujukan ini, tanyakan dulu. Jangan m
 7. **Pakai Laravel Boost** (MCP `laravel-boost`) untuk mengecek skema database, route, dan dokumentasi sesuai versi sebelum menebak nama kolom/API.
 8. **Bahasa:** kode, nama kelas, dan komentar dalam bahasa Inggris. Teks yang dilihat pengguna (label, pesan validasi, notifikasi) dalam bahasa Indonesia, disimpan di `lang/id/`.
 9. **Git aman.** Jangan push, force, reset --hard, atau commit ke `main`/`develop`. Ikuti `docs/agents/git.md`.
-10. **Selesai = tercatat.** Setelah tugas lolos, centang tugas di `BACKLOG.md` dan tambahkan satu baris di `docs/tasks/CHANGELOG.md`.
+10. **Selesai = tercatat.** Setelah tugas lolos, centang tugas di `BACKLOG.md`, tambahkan satu baris di `docs/tasks/CHANGELOG.md`, dan perbarui `docs/tasks/HANDOFF.md` untuk sesi berikutnya.
 
 ## Peta konteks
 
+@./docs/tasks/HANDOFF.md
 @./docs/DECISIONS.md
 
 @./docs/agents/architecture.md
