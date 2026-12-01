@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
@@ -52,6 +53,22 @@ class User extends Authenticatable
     public function activator(): BelongsTo
     {
         return $this->belongsTo(self::class, 'activated_by');
+    }
+
+    /**
+     * @return HasMany<Aspiration, $this>
+     */
+    public function aspirations(): HasMany
+    {
+        return $this->hasMany(Aspiration::class);
+    }
+
+    /**
+     * @return HasMany<Aspiration, $this>
+     */
+    public function decidedAspirations(): HasMany
+    {
+        return $this->hasMany(Aspiration::class, 'decided_by');
     }
 
     public function primaryRole(): ?Role
