@@ -7,7 +7,7 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 - [x] **T-02** · Carbon · Migrasi + model + factory: `categories`, `aspirations`, `aspiration_logs`, `attachments`, `sla_policies`, `kpi_targets`, `holidays`. Support class `TicketCode` (ASP-YYYY-NNNNN) dan `WorkingDays`. *Terima:* `migrate:fresh --seed` sukses, factory punya state per status, tes `WorkingDays` melompati akhir pekan & libur.
 - [ ] **T-02b** · Hydrogen · Pasang Laravel Boost (`composer require laravel/boost --dev`, `php artisan boost:install`, pilih Gemini CLI). *Terima:* `/mcp` di Gemini CLI menampilkan `laravel-boost`, dan `PORTAL.md` tidak berubah.
 - [x] **T-03** · Neon · Seeder: RoleSeeder, CategorySeeder (kategori per peran), SlaPolicySeeder (3/7/14), KpiTargetSeeder (DECISIONS D-07), HolidaySeeder (2026), DemoSeeder **persis sesuai `docs/agents/demo-data.md`**. *Terima:* `DemoDataTest` lolos dengan semua angka di tabel tersebut.
-- [ ] **T-04** · Hydrogen · Layout `pengirim` (mobile, bottom nav) dan `admin` (desktop, sidebar menu per peran) + komponen `<x-status-badge>`, `<x-ticket-card>`.
+- [x] **T-04** · Hydrogen · Layout `pengirim` (mobile, bottom nav) dan `admin` (desktop, sidebar menu per peran) + komponen `<x-status-badge>`, `<x-ticket-card>`.
 
 ## M1 — Autentikasi & akun
 - [ ] **T-05** · Neon · Reset password sebagai aktivasi akun: `belum_aktif` → `menunggu_aktivasi` (DECISIONS D-11). *Terima:* hanya akun `aktif` yang bisa login; WV-01 lolos.
