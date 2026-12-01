@@ -4,7 +4,7 @@
 > Di setiap chat/sesi baru, cukup baca file ini + `PORTAL.md` untuk langsung melanjutkan pekerjaan.
 
 **Terakhir diperbarui:** 2026-12-01  
-**Tugas terakhir selesai:** `T-03` (di branch `feat/T-03-seeders-demo-data`, menunggu persetujuan commit/PR)  
+**Tugas terakhir selesai:** `T-03` (ter-merge ke `origin/develop` `5d1ff0a`) + sinkronisasi SOP Nov 2026 di branch `fix/T-03-sync-sop-terbaru`  
 **Tugas berikutnya:** `T-04` (Layout `pengirim` mobile + bottom nav dan `admin` desktop + sidebar menu per peran + komponen `<x-status-badge>`, `<x-ticket-card>`)
 
 ---
@@ -20,9 +20,9 @@
 
 ## 2. Status Git & Branch
 - **`origin/main`:** `8aecc91` (merge PR #1 `feat/T-01-auth-username-roles`).
-- **`origin/develop`:** `b90e70c` (merge PR #2 `feat/T-02-schema-models-support`).
-- **Branch lokal aktif:** `feat/T-03-seeders-demo-data` (dibuat dari `develop` `b90e70c`; seluruh perubahan T-03 siap commit/PR).
-- **Aturan sebelum mulai `T-04`:** cek `git fetch --all --prune; git branch -a -v` dulu untuk memastikan `T-03` sudah di-merge ke `develop` sebelum membuat branch `feat/T-04-...`.
+- **`origin/develop`:** `5d1ff0a` (merge PR #3 `feat/T-03-seeders-demo-data`).
+- **Branch lokal aktif:** `fix/T-03-sync-sop-terbaru` (dibuat dari `origin/develop` `5d1ff0a`; sinkronisasi SOP Nov 2026 siap commit/PR).
+- **Aturan sebelum mulai `T-04`:** pastikan `fix/T-03-sync-sop-terbaru` di-commit/merge ke `develop` (atau buat `feat/T-04-...` di atasnya) setelah disetujui.
 - **Catatan remote GitHub:** remote `origin` mengarah ke `https://github.com/renasyan/portal-aspirasi.git` (bila bentrok akun Windows Credential Manager, pengguna menggunakan akun `renasyan`, bukan `renasyach`).
 
 ---
@@ -37,14 +37,16 @@
   - 7 migrasi inti ramah SQLite/MySQL/PostgreSQL: `categories`, `aspirations`, `aspiration_logs`, `attachments`, `sla_policies`, `kpi_targets`, `holidays`.
   - 7 model Eloquent dengan cast Enum & relasi lengkap (`Category`, `Aspiration`, `AspirationLog`, `Attachment`, `SlaPolicy`, `KpiTarget`, `Holiday` + relasi di `User`).
   - 7 factory (termasuk seluruh state status `AspirationFactory`) + support classes `App\Support\TicketCode` (`ASP-YYYY-NNNNN`, `lockForUpdate`) dan `App\Support\WorkingDays` (Senin–Jumat minus `holidays`, zona `Asia/Jakarta`).
-- **`T-03` (selesai di `feat/T-03-seeders-demo-data`):**
-  - 5 master seeder idempoten: `RoleSeeder` (5 peran), `CategorySeeder` (6 kategori dengan pemetaan peran 6/4/2), `SlaPolicySeeder` (Tinggi 3 / Sedang 7 / Rendah 14 hari kerja), `KpiTargetSeeder` (13 KPI dashboard sesuai D-07: `KPI-07` = 3 hari kerja, `KPI-11` = 85%, 11 lainnya `null`), dan `HolidaySeeder` (25 libur nasional & cuti bersama 2026 SKB 3 Menteri).
+- **`T-03` + Sinkronisasi SOP Nov 2026 (selesai di `fix/T-03-sync-sop-terbaru` berbasis `develop` `5d1ff0a`):**
+  - 5 master seeder idempoten: `RoleSeeder` (5 peran), `CategorySeeder` (6 kategori dengan pemetaan peran 6/4/2), `SlaPolicySeeder` (Tinggi 3 / Sedang 7 / Rendah 14 hari kerja), `KpiTargetSeeder` (13 KPI dashboard sesuai SOP Tabel 7.4 & D-07: `KPI-07` = 3 hari kerja, `KPI-11` = 85%, **`KPI-13` = 95%**, 10 lainnya `null`), dan `HolidaySeeder` (25 libur nasional & cuti bersama 2026 SKB 3 Menteri).
+  - `RejectionReason::label()` diselaraskan dengan 5 alasan resmi SOP Subbab 4.3 Tabel 4.2 (`Tidak relevan`, `Uraian tidak jelas`, `Tidak pantas atau spam`, `Duplikat`, `Di luar wewenang sekolah`).
+  - `docs/DECISIONS.md`, `docs/PRD.md`, `docs/agents/domain.md`, `docs/agents/demo-data.md`, dan `docs/tasks/BACKLOG.md` diselaraskan dengan SOP Nov 2026 (`D-05`, `D-07`, `D-11`, `D-12`, `D-14`, `D-15` kini `SELARAS`; `T-27` ditutup; tampilan grafik 13 KPI mengikuti SOP Tabel 7.4).
   - `DemoSeeder` deterministik (`mt_srand(2026)`, periode tetap 1 Jul–31 Des 2026, zona `Asia/Jakarta`, tanpa `now()`): 2 admin (`pj.demo`, `ks.demo`, sandi `password`), 85 pengirim (60 aktif: 40 siswa, 12 ortu, 8 guru + 20 `belum_aktif` + 5 `menunggu_aktivasi` → aktivasi 70,6%), 60 aspirasi `ASP-2026-00001`..`00060` lengkap dengan `aspiration_logs` dan metadata `attachments` bukti penyelesaian (disk `private`).
   - `DatabaseSeeder` menjalankan 5 master seeder selalu dan `DemoSeeder` di lingkungan `local`/`testing`.
   - Catatan integrasi ke depan (`T-09`): `DemoSeeder::classifyMemo()` memakai aturan kata kunci yang identik dengan spesifikasi `FakeClassifier` (`docs/agents/sentiment-api.md`); saat `FakeClassifier` dibuat di `T-09`, `DemoSeeder` dapat langsung mendelegasikan ke kelas tersebut tanpa mengubah angka demo.
 - **Status Tes & Kualitas Terakhir:**
   - `php artisan migrate:fresh --seed`: ✔ sukses
-  - `php artisan test`: ✔ **61/61 lolos** (835 assertions, termasuk `MasterSeedersTest` & `DemoDataTest`)
+  - `php artisan test`: ✔ **62/62 lolos** (844 assertions, termasuk `MasterSeedersTest` & `DemoDataTest`)
   - `php vendor/bin/pint --test`: ✔ lolos seluruh repo
 
 ---
@@ -61,4 +63,4 @@
   - Layout `pengirim` (`resources/views/layouts/pengirim.blade.php` — mobile-first, bottom nav 3 menu) dan layout `admin` (`resources/views/layouts/admin.blade.php` — desktop-first, sidebar menu sesuai peran PJ vs KS: `Manajemen akun` hanya PJ, `Pengaturan` hanya KS).
   - Komponen Blade reusable `<x-status-badge>` (label operasional SOP 7.1 seragam per `AspirationStatus::label()`, D-10) dan `<x-ticket-card>`.
   - Teks UI di `lang/id/` + Pest Feature test untuk render layout per peran & komponen.
-- **Ingat keputusan `TERBUKA` (`docs/DECISIONS.md`):** jangan implementasikan `D-08` (rating kepuasan / `T-25`), `D-09` (ubah rumus KPI-13 / `T-26`), atau `D-15` (KPI pengirim / `T-27`).
+- **Ingat keputusan `TERBUKA` (`docs/DECISIONS.md`):** jangan implementasikan `D-08` (rating kepuasan / `T-25`) atau ubah rumus `D-09` (`T-26`; pakai rumus & target 95% SOP Tabel 7.4). Catatan: `D-15` (`T-27`) sudah **SELARAS/ditutup** berdasarkan SOP Nov 2026 Tabel 3.1 (pengirim tidak memiliki halaman KPI), dan `D-06` tetap memakai default sementara 3/7/14 hari kerja sampai ditetapkan sekolah.

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Priority;
+use App\Enums\RejectionReason;
 use App\Enums\Role;
 use App\Models\Category;
 use App\Models\Holiday;
@@ -56,7 +57,7 @@ it('menjalankan SlaPolicySeeder dengan kebijakan default 3/7/14 hari kerja', fun
         ->and(SlaPolicy::daysFor(Priority::Rendah))->toBe(14);
 });
 
-it('menjalankan KpiTargetSeeder sesuai DECISIONS D-07 untuk 13 KPI dashboard', function (): void {
+it('menjalankan KpiTargetSeeder sesuai SOP Tabel 7.4 dan DECISIONS D-07 untuk 13 KPI dashboard', function (): void {
     $this->seed(KpiTargetSeeder::class);
     $this->seed(KpiTargetSeeder::class);
 
@@ -64,13 +65,24 @@ it('menjalankan KpiTargetSeeder sesuai DECISIONS D-07 untuk 13 KPI dashboard', f
 
     $kpi07 = KpiTarget::query()->where('kpi_code', 'KPI-07')->firstOrFail();
     $kpi11 = KpiTarget::query()->where('kpi_code', 'KPI-11')->firstOrFail();
+    $kpi13 = KpiTarget::query()->where('kpi_code', 'KPI-13')->firstOrFail();
     $monitoringCount = KpiTarget::query()->whereNull('target_value')->count();
 
     expect($kpi07->target_value)->toBe(3.0)
         ->and($kpi07->unit)->toBe('hari_kerja')
         ->and($kpi11->target_value)->toBe(85.0)
         ->and($kpi11->unit)->toBe('persen')
-        ->and($monitoringCount)->toBe(11);
+        ->and($kpi13->target_value)->toBe(95.0)
+        ->and($kpi13->unit)->toBe('persen')
+        ->and($monitoringCount)->toBe(10);
+});
+
+it('memiliki 5 label alasan penolakan yang selaras dengan SOP Subbab 4.3 Tabel 4.2', function (): void {
+    expect(RejectionReason::TidakRelevan->label())->toBe('Tidak relevan')
+        ->and(RejectionReason::TidakJelas->label())->toBe('Uraian tidak jelas')
+        ->and(RejectionReason::TidakPantas->label())->toBe('Tidak pantas atau spam')
+        ->and(RejectionReason::Duplikat->label())->toBe('Duplikat')
+        ->and(RejectionReason::LuarWewenang->label())->toBe('Di luar wewenang sekolah');
 });
 
 it('menjalankan HolidaySeeder 2026 SKB 3 Menteri secara idempoten dan terbaca oleh WorkingDays', function (): void {

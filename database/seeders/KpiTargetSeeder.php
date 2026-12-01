@@ -29,7 +29,7 @@ class KpiTargetSeeder extends Seeder
             ['kpi_code' => 'KPI-10', 'target_value' => null, 'unit' => 'persen'],
             ['kpi_code' => 'KPI-11', 'target_value' => 85.00, 'unit' => 'persen'],
             ['kpi_code' => 'KPI-12', 'target_value' => null, 'unit' => 'persen'],
-            ['kpi_code' => 'KPI-13', 'target_value' => null, 'unit' => 'persen'],
+            ['kpi_code' => 'KPI-13', 'target_value' => 95.00, 'unit' => 'persen'],
         ];
     }
 

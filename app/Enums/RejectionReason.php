@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Kode alasan penolakan (DECISIONS D-14), diturunkan dari kriteria validasi SOP 4.2.
- * Dipakai KPI-12 "jumlah per alasan penolakan". Catatan bebas tetap wajib diisi KS.
+ * Kode alasan penolakan (DECISIONS D-14 SELARAS), sesuai kriteria kelayakan SOP Subbab 4.3 Tabel 4.2.
+ * Dipakai KPI-12 "jumlah per alasan penolakan". Catatan singkat tetap wajib diisi KS.
  */
 enum RejectionReason: string
 {
@@ -20,10 +20,10 @@ enum RejectionReason: string
     {
         return match ($this) {
             self::LuarWewenang => 'Di luar wewenang sekolah',
-            self::TidakRelevan => 'Tidak terkait KBM, fasilitas, atau layanan sekolah',
-            self::Duplikat => 'Pengaduan berulang/duplikat',
+            self::TidakRelevan => 'Tidak relevan',
+            self::Duplikat => 'Duplikat',
             self::TidakJelas => 'Uraian tidak jelas',
-            self::TidakPantas => 'Spam atau mengandung kata tidak pantas',
+            self::TidakPantas => 'Tidak pantas atau spam',
         };
     }
 }
