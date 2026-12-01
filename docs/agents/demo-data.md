@@ -30,12 +30,12 @@ Batasan konsistensi: guru hanya kategori Akademik/Fasilitas; orang tua tidak mem
 | KPI-01 Total aspirasi masuk | 60 |
 | KPI-03 Kategori terbanyak | Fasilitas 20 (33,3%) |
 | KPI-05 Sentimen | Negatif 50,0% · Netral 33,3% · Positif 16,7% |
-| KPI-07 Menunggu verifikasi | 12 |
+| KPI-07 Menunggu verifikasi | 12 (rata-rata respons awal kirim→keputusan KS: 2,31 hari kerja ≤ target 3 hari kerja) |
 | KPI-08 Sebaran prioritas | Tinggi 23,2% · Sedang 48,2% · Rendah 28,6% (dari 56) |
 | KPI-09 Backlog | 22 (Pending 12 + Approved 4 + In Progress 6) |
 | KPI-10 Rasio penyelesaian | 50,0% (30/60) |
 | KPI-11 Ketercapaian SLA | 80,0% (24/30) — di bawah target 85% |
 | KPI-12 Rasio penolakan | 13,3% (8/60) |
-| KPI-13 Selesai berbukti | 100% (30/30) |
+| KPI-13 Selesai berbukti | 100% (30/30) — memenuhi target 95% (SOP Tabel 7.4) |
 
 KPI-02, KPI-04, KPI-06, dan KPI-11 per kategori: nilai dibekukan setelah seeder pertama kali disetujui tim, lalu ditambahkan ke tabel ini dan ke tes.

@@ -246,7 +246,7 @@ it('memenuhi KPI-10 penyelesaian, KPI-11 ketercapaian SLA, KPI-12 penolakan, dan
         ])
         ->and($rejected->every(fn (Aspiration $a): bool => filled($a->rejection_note)))->toBeTrue();
 
-    // KPI-13 Selesai berbukti: 100% (30/30)
+    // KPI-13 Selesai berbukti: 100% (30/30), memenuhi target SOP Tabel 7.4 (95%)
     $resolvedWithEvidence = $resolved->filter(
         fn (Aspiration $a): bool => $a->resolutionAttachments->isNotEmpty()
             && $a->resolutionAttachments->every(
@@ -254,8 +254,11 @@ it('memenuhi KPI-10 penyelesaian, KPI-11 ketercapaian SLA, KPI-12 penolakan, dan
             )
     );
 
+    $kpi13Rate = round(($resolvedWithEvidence->count() / $resolved->count()) * 100, 1);
+
     expect($resolvedWithEvidence)->toHaveCount(30)
-        ->and(round(($resolvedWithEvidence->count() / $resolved->count()) * 100, 1))->toBe(100.0);
+        ->and($kpi13Rate)->toBe(100.0)
+        ->and($kpi13Rate)->toBeGreaterThanOrEqual(95.0);
 });
 
 it('mencatat riwayat proses aspiration_logs sesuai status dan bersifat deterministik serta idempoten', function (): void {

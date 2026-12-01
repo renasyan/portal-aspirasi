@@ -7,7 +7,7 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 - [x] **T-02** · Carbon · Migrasi + model + factory: `categories`, `aspirations`, `aspiration_logs`, `attachments`, `sla_policies`, `kpi_targets`, `holidays`. Support class `TicketCode` (ASP-YYYY-NNNNN) dan `WorkingDays`. *Terima:* `migrate:fresh --seed` sukses, factory punya state per status, tes `WorkingDays` melompati akhir pekan & libur.
 - [ ] **T-02b** · Hydrogen · Pasang Laravel Boost (`composer require laravel/boost --dev`, `php artisan boost:install`, pilih Gemini CLI). *Terima:* `/mcp` di Gemini CLI menampilkan `laravel-boost`, dan `PORTAL.md` tidak berubah.
 - [x] **T-03** · Neon · Seeder: RoleSeeder, CategorySeeder (kategori per peran), SlaPolicySeeder (3/7/14), KpiTargetSeeder (DECISIONS D-07), HolidaySeeder (2026), DemoSeeder **persis sesuai `docs/agents/demo-data.md`**. *Terima:* `DemoDataTest` lolos dengan semua angka di tabel tersebut.
-- [ ] **T-04** · Hydrogen · Layout `pengirim` (mobile, bottom nav) dan `admin` (desktop, sidebar menu per peran) + komponen `<x-status-badge>`, `<x-ticket-card>`.
+- [x] **T-04** · Hydrogen · Layout `pengirim` (mobile, bottom nav) dan `admin` (desktop, sidebar menu per peran) + komponen `<x-status-badge>`, `<x-ticket-card>`.
 
 ## M1 — Autentikasi & akun
 - [ ] **T-05** · Neon · Reset password sebagai aktivasi akun: `belum_aktif` → `menunggu_aktivasi` (DECISIONS D-11). *Terima:* hanya akun `aktif` yang bisa login; WV-01 lolos.
@@ -27,9 +27,9 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 
 ## M4 — Dashboard KPI
 - [ ] **T-15** · Carbon · `KpiFilter` + Query KPI-01 s.d. KPI-04 (Aspirasi masuk). *Terima:* angka cocok dengan `demo-data.md`.
-- [ ] **T-16** · Carbon · Query KPI-05 s.d. KPI-09 (Sentimen & Penanganan). *Terima:* angka cocok dengan `demo-data.md`.
-- [ ] **T-17** · Carbon · Query KPI-10 s.d. KPI-13 (Hasil penanganan). *Terima:* angka cocok dengan `demo-data.md`.
-- [ ] **T-18** · Neon · Halaman Dashboard: 4 kelompok A–D, Chart.js, klik kategori = filter, daftar backlog tertua → Detail aspirasi, tanpa nama pengirim. *Terima:* WV-12, WV-14 lolos.
+- [ ] **T-16** · Carbon · Query KPI-05 s.d. KPI-09 (Sentimen & Penanganan, termasuk rata-rata hari tunggu & respons awal KPI-07 serta backlog per kategori KPI-09 sesuai SOP Tabel 7.4). *Terima:* angka cocok dengan `demo-data.md`.
+- [ ] **T-17** · Carbon · Query KPI-10 s.d. KPI-13 (Hasil penanganan, termasuk target KPI-11 85% & KPI-13 95% sesuai SOP Tabel 7.4). *Terima:* angka cocok dengan `demo-data.md`.
+- [ ] **T-18** · Neon · Halaman Dashboard: 4 kelompok A–D, Chart.js sesuai SOP Tabel 7.4 (KPI-03/05/08/13 donat, KPI-06 area, KPI-09 batang bertumpuk per kategori + backlog tertua → Detail aspirasi, KPI-10 funnel, KPI-11 gauge + batang per kategori target 85% + tabel SLA, KPI-12 batang per alasan), klik kategori = filter, tanpa nama pengirim. *Terima:* WV-12, WV-14 lolos.
 - [ ] **T-19** · Neon · Ekspor PDF (DomPDF) dan CSV (Laravel Excel) sesuai filter aktif.
 
 ## M5 — Pengaturan & integrasi
@@ -42,6 +42,6 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 - [ ] **T-24** · Neon · Review keamanan: policy tiap route, validasi unggahan, rate limit login, lampiran tidak bisa diakses tanpa signed URL, tidak ada data pribadi di log/ekspor.
 
 ## Ditunda (menunggu keputusan TERBUKA)
-- [ ] **T-25** · Rating kepuasan 1–5 di Detail riwayat + KPI-14 — **menunggu DECISIONS D-08.**
-- [ ] **T-26** · Penyesuaian rumus KPI-13 — **menunggu DECISIONS D-09.**
-- [ ] **T-27** · Ringkasan KPI untuk pengirim (SOP Bab 3) — **menunggu DECISIONS D-15.**
+- [ ] **T-25** · Rating kepuasan 1–5 di Detail riwayat + KPI-14 — **menunggu DECISIONS D-08** (SOP Tabel 7.3: cara pengukuran ditetapkan bersama sekolah).
+- [ ] **T-26** · Penyesuaian rumus KPI-13 — **menunggu DECISIONS D-09** (saat ini pakai rumus & target 95% SOP Tabel 7.4).
+- [x] ~~**T-27** · Ringkasan KPI untuk pengirim (SOP Bab 3)~~ — **ditutup/tidak diperlukan (DECISIONS D-15 SELARAS dengan SOP Nov 2026 Tabel 3.1).**

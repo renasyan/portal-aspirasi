@@ -36,28 +36,28 @@ Portal Aspirasi SMK IT Baitul Aziz adalah aplikasi web terintegrasi yang menjadi
 
 *Dashboard* memuat **13 KPI** yang dikelompokkan ke dalam **4 kelompok**: Aspirasi masuk, Sentimen, Penanganan, dan Hasil penanganan. Setiap KPI dipetakan ke dimensi **CIPO** (*Context–Input–Process–Output*) dan tahap siklus **PDCA**.
 
-| Kode | Nama KPI | Definisi dan Rumus | CIPO | PDCA | Visualisasi & Aksi pada *Dashboard* |
+| Kode | Nama KPI | Definisi dan Rumus | CIPO | PDCA | Visualisasi & Aksi pada *Dashboard* (Selaras SOP Tabel 7.4) |
 | :---: | :--- | :--- | :---: | :---: | :--- |
 | | **A. Aspirasi masuk** | | | | |
 | **KPI-01** | **Total aspirasi masuk** | Jumlah aspirasi yang dikirim pada periode terpilih. | *Input* | *Plan* | Kartu angka vs target. |
-| **KPI-02** | **Tren aspirasi masuk** | Jumlah aspirasi per jam, hari, minggu, atau bulan sesuai periode terpilih, ditambah garis rata-rata bergerak. | *Input* | *Plan* | Grafik batang/garis waktu + garis rata-rata bergerak. |
-| **KPI-03** | **Aspirasi per kategori** | Jumlah dan persentase aspirasi pada setiap kategori. | *Input* | *Plan* | Grafik batang horizontal per kategori (**interaktif: klik kategori untuk menyaring seluruh *dashboard***). |
-| **KPI-04** | **Pola waktu pengiriman** | Jumlah aspirasi menurut hari dan jam pengiriman. | *Input* | *Do* | *Heatmap* hari × jam. |
+| **KPI-02** | **Tren aspirasi masuk** | Jumlah aspirasi per jam, hari, minggu, atau bulan sesuai periode terpilih, ditambah garis rata-rata bergerak. | *Input* | *Plan* | Grafik batang dan garis rata-rata bergerak. |
+| **KPI-03** | **Aspirasi per kategori** | Jumlah dan persentase aspirasi pada setiap kategori. | *Input* | *Plan* | Grafik donat per kategori (**interaktif: klik kategori untuk menyaring seluruh *dashboard***). |
+| **KPI-04** | **Pola waktu pengiriman** | Jumlah aspirasi menurut hari dan jam pengiriman. | *Input* | *Do* | *Heatmap* (hari × jam). |
 | | **B. Sentimen** | | | | |
-| **KPI-05** | **Jumlah sentimen** | Jumlah dan persentase aspirasi berlabel Positif, Netral, dan Negatif. | *Context* | *Check* | Kartu komposisi / batang bertumpuk 100%. |
-| **KPI-06** | **Tren sentimen negatif** | Jumlah aspirasi berlabel Negatif per satuan waktu sesuai periode terpilih. | *Context* | *Act* | Grafik garis waktu. |
+| **KPI-05** | **Jumlah sentimen** | Jumlah dan persentase aspirasi berlabel Positif, Netral, dan Negatif. | *Context* | *Check* | Tiga kartu angka dan grafik donat. |
+| **KPI-06** | **Tren sentimen negatif** | Jumlah aspirasi berlabel Negatif per satuan waktu sesuai periode terpilih. | *Context* | *Act* | Grafik area. |
 | | **C. Penanganan** | | | | |
-| **KPI-07** | **Menunggu verifikasi** | Jumlah aspirasi berstatus Menunggu Verifikasi dan rata-rata hari dari waktu kirim sampai verifikasi. | *Process* | *Do* | Kartu angka + rata-rata hari vs target respons awal (*SOP: maks. $3 \times 24$ jam kerja*). |
-| **KPI-08** | **Sebaran prioritas** | Jumlah dan persentase aspirasi prioritas Tinggi, Sedang, dan Rendah. | *Process* | *Do* | Batang bertumpuk per prioritas. |
-| **KPI-09** | **Backlog** | Jumlah aspirasi berstatus Menunggu Verifikasi dan Sedang Ditindaklanjuti. | *Process* | *Do / Act* | Kartu angka + daftar *Backlog tertua* (**interaktif: klik baris langsung membuka halaman `Detail aspirasi`**). |
+| **KPI-07** | **Menunggu verifikasi** | Jumlah aspirasi Diterima (`Pending`) yang belum diputuskan beserta rata-rata hari tunggunya, dan rata-rata waktu respons awal kirim → keputusan KS. | *Process* | *Do* | Kartu angka + rata-rata hari tunggu & respons awal vs target (*SOP: maks. $3 \times 24$ jam kerja*). |
+| **KPI-08** | **Sebaran prioritas** | Jumlah dan persentase aspirasi prioritas Tinggi, Sedang, dan Rendah. | *Process* | *Do* | Grafik donat per prioritas. |
+| **KPI-09** | **Backlog** | Jumlah aspirasi yang belum ditutup dengan bukti atau alasan (`Pending` + `Approved` + `In Progress`), per kategori. | *Process* | *Do / Act* | Kartu angka, grafik batang bertumpuk per kategori, dan daftar *Backlog tertua* (**interaktif: klik baris langsung membuka halaman `Detail aspirasi`**). |
 | | **D. Hasil penanganan** | | | | |
-| **KPI-10** | **Rasio penyelesaian** | Aspirasi Selesai ÷ aspirasi masuk × 100%, ditampilkan per tahap status: jumlah aspirasi masuk, sedang divalidasi *stakeholder* (Kepala Sekolah), sedang ditindaklanjuti, dan selesai. | *Output* | *Check* | Kartu persentase + *funnel* per tahap status. |
-| **KPI-11** | **Ketercapaian SLA (per kategori dan keseluruhan)** | Aspirasi Selesai dalam batas SLA ÷ seluruh aspirasi Selesai × 100%, dihitung untuk keseluruhan dan untuk setiap kategori, beserta daftar aspirasi yang memenuhi dan tidak memenuhi SLA. | *Output* | *Check / Act* | Kartu persentase + grafik *Tepat SLA per kategori* dengan garis target + daftar aspirasi tidak tepat SLA (*target SOP KPI-03: $\ge 85\%$*). |
-| **KPI-12** | **Rasio penolakan** | Aspirasi Ditolak ÷ aspirasi masuk × 100%, beserta jumlah per alasan penolakan. | *Output* | *Check* | Kartu persentase + batang per alasan penolakan. |
-| **KPI-13** | **Selesai berbukti** | Aspirasi Selesai yang memiliki bukti penyelesaian ÷ seluruh aspirasi Selesai × 100%. | *Output* | *Act* | Kartu persentase vs target. |
+| **KPI-10** | **Rasio penyelesaian** | Aspirasi Selesai ÷ aspirasi masuk × 100%, ditampilkan per tahap status: masuk, divalidasi, diproses, selesai. | *Output* | *Check* | Kartu persentase + grafik corong (*funnel*) per tahap status. |
+| **KPI-11** | **Ketercapaian SLA (per kategori dan keseluruhan)** | Aspirasi Selesai dalam batas SLA ÷ seluruh aspirasi Selesai × 100%, dihitung untuk keseluruhan dan untuk setiap kategori, beserta daftar aspirasi yang memenuhi dan tidak memenuhi SLA. | *Output* | *Check / Act* | *Gauge*, grafik batang per kategori dengan garis target **85%**, dan tabel SLA / daftar tidak tepat SLA. |
+| **KPI-12** | **Rasio penolakan** | Aspirasi Ditolak ÷ aspirasi masuk × 100%, beserta jumlah per alasan penolakan (5 alasan resmi Tabel 4.2 SOP). | *Output* | *Check* | Kartu angka/persentase dan grafik batang per alasan penolakan. |
+| **KPI-13** | **Selesai berbukti** | Aspirasi Selesai yang memiliki bukti penyelesaian ÷ seluruh aspirasi Selesai × 100%. | *Output* | *Act* | Grafik donat, target **95%**. |
 
-**Pemetaan status pada rumus KPI:** `Menunggu Verifikasi` = status sistem `Pending`; `Sedang Ditindaklanjuti` = `Approved` + `In Progress`; `Selesai` = `Resolved`; `Ditolak` = `Rejected` (lihat Bab 6).
-*(Catatan Penyelarasan Dokumen: SOP Hal. 16–17 mencantumkan 5 KPI. Pemetaannya ke 13 KPI *dashboard*: First Response Time maks. $3 \times 24$ jam → **KPI-07**; Resolution Rate $\ge 85\%$ (diselesaikan berbukti dalam batas SLA) → **KPI-11**; Distribusi Kategori & Sentimen Bulanan → **KPI-03** dan **KPI-05**. Adopsi Pengguna $\ge 75\%$ dipantau melalui kartu *Tingkat aktivasi* di `Manajemen akun`, dan Satisfaction Score $\ge 4.0/5.0$ belum memiliki KPI *dashboard* karena belum ada fitur penilaian kepuasan. Seluruh angka target dapat dikonfigurasi melalui menu **Pengaturan $\rightarrow$ Target KPI (`KS`)**.)*
+**Pemetaan status pada rumus KPI:** `Diterima` / `Menunggu Verifikasi` = status sistem `Pending`; `Sedang Ditindaklanjuti` = `Approved` + `In Progress`; `Selesai` = `Resolved`; `Ditolak` = `Rejected` (lihat Bab 6).
+*(Catatan Penyelarasan Dokumen: SOP terbaru Bab 7.4 Tabel 7.4 sudah memuat seluruh 13 KPI Dashboard secara seragam dengan PRD v2.3, termasuk target KPI-07 maks. $3 \times 24$ jam kerja, KPI-11 $\ge 85\%$, dan KPI-13 $\ge 95\%$. Target Adopsi Pengguna $\ge 75\%$ pada Tabel 7.3 SOP dipantau melalui kartu `Tingkat aktivasi` di `Manajemen akun`, sedangkan Skor Kepuasan Pengirim $\ge 4{,}0/5{,}0$ masih berstatus terbuka karena cara pengukurannya ditetapkan bersama sekolah. Seluruh angka target dapat dikonfigurasi melalui menu **Pengaturan $\rightarrow$ Target KPI (`KS`)**.)*
 
 ---
 
@@ -178,10 +178,10 @@ stateDiagram-v2
      * Tombol **`Unggah bukti & selesai`** (`PJ`) $\rightarrow$ mewajibkan unggahan berkas bukti fisik eksekusi (maks. **3 MB**), mengubah status menjadi `Resolved`, dan menampilkan bukti ke `Detail riwayat` pengirim.
 4. **Halaman `Dashboard KPI evaluasi` (`PJ` & `KS`):**
    * `Judul & periode data`, `Filter periode & kategori`, serta `Memo ringkas` eksekutif.
-   * **`A. Aspirasi masuk`:** Kartu `KPI-01 Total aspirasi masuk`, grafik `KPI-02 Tren aspirasi masuk` (+ rata-rata bergerak), grafik interaktif **`KPI-03 Aspirasi per kategori`** (*klik kategori menyaring seluruh dashboard*), dan *heatmap* `KPI-04 Pola waktu pengiriman`.
-   * **`B. Sentimen`:** Komposisi `KPI-05 Jumlah sentimen` dan grafik `KPI-06 Tren sentimen negatif`.
-   * **`C. Penanganan`:** Kartu `KPI-07 Menunggu verifikasi` (+ rata-rata hari ke verifikasi), `KPI-08 Sebaran prioritas`, dan daftar interaktif **`KPI-09 Backlog`** / *Backlog tertua* (*klik item langsung membuka `Detail aspirasi`*).
-   * **`D. Hasil penanganan`:** `KPI-10 Rasio penyelesaian` (per tahap status), `KPI-11 Ketercapaian SLA` (keseluruhan & per kategori, beserta daftar aspirasi tidak tepat SLA), `KPI-12 Rasio penolakan` (per alasan), dan `KPI-13 Selesai berbukti`.
+   * **`A. Aspirasi masuk`:** Kartu `KPI-01 Total aspirasi masuk`, grafik batang & garis rata-rata `KPI-02 Tren aspirasi masuk`, grafik donat interaktif **`KPI-03 Aspirasi per kategori`** (*klik kategori menyaring seluruh dashboard*), dan *heatmap* `KPI-04 Pola waktu pengiriman`.
+   * **`B. Sentimen`:** Tiga kartu angka & grafik donat `KPI-05 Jumlah sentimen` dan grafik area `KPI-06 Tren sentimen negatif`.
+   * **`C. Penanganan`:** Kartu `KPI-07 Menunggu verifikasi` (+ rata-rata hari tunggu & respons awal vs target 3 hari kerja), grafik donat `KPI-08 Sebaran prioritas`, serta kartu angka, batang bertumpuk per kategori, dan daftar interaktif **`KPI-09 Backlog`** / *Backlog tertua* (*klik item langsung membuka `Detail aspirasi`*).
+   * **`D. Hasil penanganan`:** Grafik corong (*funnel*) `KPI-10 Rasio penyelesaian` (per tahap status), *gauge*, batang per kategori (target 85%), dan tabel SLA `KPI-11 Ketercapaian SLA`, kartu angka & batang per alasan `KPI-12 Rasio penolakan`, serta grafik donat `KPI-13 Selesai berbukti` (target 95%).
    * Tombol **`Ekspor PDF / CSV`** untuk pelaporan rapat evaluasi siklus PDCA.
 5. **Halaman `Manajemen akun` (Khusus `PJ`):**
    * `Daftar pengguna` (terintegrasi data induk NISN/NIP).
