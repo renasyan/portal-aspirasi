@@ -4,8 +4,8 @@
 > Di setiap chat/sesi baru, cukup baca file ini + `PORTAL.md` untuk langsung melanjutkan pekerjaan.
 
 **Terakhir diperbarui:** 2026-12-02  
-**Tugas terakhir selesai:** `T-08` (di branch `feat/T-08-aspiration-form`, commit lokal hijau; WV-01, WV-03, WV-04, WV-05 lolos)  
-**Tugas berikutnya:** `T-09` (Kontrak SentimentClassifier, FakeClassifier, job ClassifySentiment + listener AspirationSubmitted)
+**Tugas terakhir selesai:** `T-09` (di branch `feat/T-09-sentiment-classifier`, commit lokal hijau)  
+**Tugas berikutnya:** `T-10` (Riwayat aspirasi + Detail riwayat + AttachmentController signed URL 10 menit + AspirationPolicy)
 
 ---
 
