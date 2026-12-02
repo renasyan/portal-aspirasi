@@ -17,7 +17,7 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 - [x] **T-07** · Neon · Homepage: header, kartu memo (template, label Respon 3×24 jam), riwayat kendala + filter status, bottom nav.
 - [x] **T-08** · Carbon · Form aspirasi + `SubmitAspiration`: kategori tersaring per peran, `?focus=memo` → autofocus, memo 20–2000 karakter + rule `NoProfanity`, unggah ≤ 3 MB ke disk `private`, ticket_code `ASP-YYYY-NNNNN`, event `AspirationSubmitted`. *Terima:* WV-03, WV-04, WV-05 lolos.
 - [x] **T-09** · Carbon · Kontrak `SentimentClassifier` (label + urgensi) + `FakeClassifier` + job `ClassifySentiment` (queue) yang mengisi `sentiment` dan `priority_suggested`. Driver IndoBERT via HTTP menyusul (T-20).
-- [ ] **T-10** · Neon · Riwayat aspirasi + Detail riwayat (timeline dari `aspiration_logs`, alasan penolakan, catatan & bukti penyelesaian). `AttachmentController` + signed URL 10 menit + Policy kepemilikan. Rejected tampil di grup "Selesai" dengan badge "Ditolak" (D-10).
+- [x] **T-10** · Neon · Riwayat aspirasi + Detail riwayat (timeline dari `aspiration_logs`, alasan penolakan, catatan & bukti penyelesaian). `AttachmentController` + signed URL 10 menit + Policy kepemilikan. Rejected tampil di grup "Selesai" dengan badge "Ditolak" (D-10).
 
 ## M3 — POV Admin: alur tiket
 - [ ] **T-11** · Neon · Beranda admin: ringkasan tugas (cek ulang [PJ], validasi [KS], mendekati/lewat SLA).

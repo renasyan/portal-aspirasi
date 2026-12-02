@@ -12,3 +12,4 @@
 | 2026-12-02 | T-07 | Tambah Homepage pengirim mobile-first sesuai Figma 342:2: kartu memo kuning + pin 3D, label Respon 3x24 jam, template memo, riwayat kendala + filter 3 grup status (D-10), dan HomeTest | Gemini 4 Neon |
 | 2026-12-02 | T-08 | Tambah Form aspirasi (Figma 343:2), SubmitAspiration, NoProfanity, kompresi gambar ke disk private, AspirationSubmitted + notifikasi terima, serta tes WV-03, WV-04, dan WV-05 | Gemini 4 Neon |
 | 2026-12-02 | T-09 | Tambah kontrak SentimentClassifier, DTO SentimentResult, FakeClassifier deterministik, job queue ClassifySentiment (retry 3x + fallback null), dan listener DispatchSentimentClassification | Gemini 4 Neon |
+| 2026-12-02 | T-10 | Tambah Riwayat aspirasi + Detail riwayat (Figma 344:2–347:2: timeline aspiration_logs, alasan penolakan, catatan & lightbox bukti penyelesaian), AspirationPolicy, dan AttachmentController signed URL 10 menit | Gemini 4 Neon |

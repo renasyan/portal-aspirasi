@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\URL;
 
 #[Fillable([
     'aspiration_id',
@@ -46,5 +47,32 @@ class Attachment extends Model
     public function aspiration(): BelongsTo
     {
         return $this->belongsTo(Aspiration::class);
+    }
+
+    public function signedUrl(): string
+    {
+        $minutes = (int) config('aspirasi.upload.signed_url_minutes', 10);
+
+        return URL::temporarySignedRoute(
+            'attachments.show',
+            now()->addMinutes($minutes),
+            ['attachment' => $this->id],
+        );
+    }
+
+    public function isImage(): bool
+    {
+        return str_starts_with((string) $this->mime, 'image/');
+    }
+
+    public function formattedSize(): string
+    {
+        $bytes = max(0, (int) $this->size);
+
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1, ',', '.').' MB';
+        }
+
+        return max(1, (int) round($bytes / 1024)).' KB';
     }
 }
