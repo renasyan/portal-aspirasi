@@ -7,6 +7,7 @@ return [
     'password' => 'Kata sandi yang dimasukkan salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Silakan coba lagi dalam :seconds detik.',
     'no_role' => 'Akun Anda belum memiliki peran yang terdaftar. Hubungi pihak sekolah.',
+    'account_pending' => 'Akun sedang diproses sekolah',
 
     'header_title' => 'Masuk',
     'school_name' => 'SMK IT Baitul Aziz',
@@ -33,6 +34,33 @@ return [
     'login_button' => 'Masuk',
     'logout_button' => 'Keluar',
     'footer_text' => 'Layanan aspirasi · SMK IT Baitul Aziz',
+
+    // Atur ulang sandi & aktivasi (Figma 340:2)
+    'reset_header_title' => 'Atur ulang sandi',
+    'reset_back_aria' => 'Kembali ke halaman masuk',
+    'reset_hero_prefix' => 'Buat kata sandi',
+    'reset_hero_accent' => 'baru',
+    'reset_hero_subtitle' => 'Dipakai saat lupa sandi atau aktivasi akun pertama.',
+    'email_label' => 'Alamat email terdaftar',
+    'placeholder_email' => 'nama@smkitbaitulaziz.sch.id',
+    'new_password_label' => 'Kata sandi baru',
+    'placeholder_new_password' => 'Minimal 8 karakter',
+    'password_hint_min' => 'Min. 8 karakter',
+    'password_hint_number' => 'Ada angka',
+    'confirm_password_label' => 'Ulangi kata sandi baru',
+    'placeholder_confirm_password' => 'Ketik ulang kata sandi',
+    'toggle_new_password_aria' => 'Tampilkan kata sandi baru',
+    'toggle_confirm_password_aria' => 'Tampilkan ulangi kata sandi',
+    'relogin_link' => 'Masuk ulang',
+    'save_password_button' => 'Simpan',
+    'activation_help_footer' => 'Kendala aktivasi? Hubungi tata usaha sekolah.',
+
+    // Permintaan tautan atur ulang sandi
+    'forgot_header_title' => 'Lupa kata sandi',
+    'forgot_hero_prefix' => 'Kirim tautan',
+    'forgot_hero_accent' => 'sandi',
+    'forgot_hero_subtitle' => 'Masukkan email terdaftar untuk menerima tautan atur ulang kata sandi atau aktivasi akun.',
+    'send_reset_link_button' => 'Kirim tautan',
 
     'submitter_home_title' => 'Aspirasi Saya',
     'admin_home_title' => 'Beranda Admin',
