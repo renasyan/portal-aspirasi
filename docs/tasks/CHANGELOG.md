@@ -9,3 +9,4 @@
 | 2026-12-02 | T-04 | Tambah layout pengirim (mobile + bottom nav), layout admin (desktop + sidebar per peran PJ/KS), komponen status-badge & ticket-card, paket blade-heroicons, dan LayoutsAndComponentsTest | Gemini 4 Neon |
 | 2026-12-02 | T-05 | Implementasi reset password aktivasi (belum_aktif ke menunggu_aktivasi), gerbang login khusus akun aktif (WV-01), dan UI atur ulang sandi sesuai Figma 340:2 | Gemini 4 Neon |
 | 2026-12-02 | T-06 | Tambah Manajemen Akun khusus PJ: daftar pengguna + filter/search portabel, impor email CSV, kirim kode aktivasi via Mail, aktivasi satuan & massal, kartu Tingkat aktivasi vs target 75% sesuai Figma 355:2 | Gemini 4 Neon |
+| 2026-12-02 | T-07 | Tambah Homepage pengirim mobile-first sesuai Figma 342:2: kartu memo kuning + pin 3D, label Respon 3x24 jam, template memo, riwayat kendala + filter 3 grup status (D-10), dan HomeTest | Gemini 4 Neon |

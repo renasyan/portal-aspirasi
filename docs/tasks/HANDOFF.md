@@ -4,8 +4,8 @@
 > Di setiap chat/sesi baru, cukup baca file ini + `PORTAL.md` untuk langsung melanjutkan pekerjaan.
 
 **Terakhir diperbarui:** 2026-12-02  
-**Tugas terakhir selesai:** `T-06` (di branch `feat/T-06-account-management`, berbasis `develop` `8ae2f2e`, commit lokal hijau)  
-**Tugas berikutnya:** `T-07` (Homepage pengirim: header, kartu memo template & label Respon 3×24 jam, riwayat kendala + filter status, bottom nav)
+**Tugas terakhir selesai:** `T-07` (di branch `feat/T-07-pengirim-home`, commit lokal hijau)  
+**Tugas berikutnya:** `T-08` (Form aspirasi + SubmitAspiration + NoProfanity + disk private + WV-03, WV-04, WV-05)
 
 ---
 
