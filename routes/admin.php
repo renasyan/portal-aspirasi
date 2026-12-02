@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Role;
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\DashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,4 +17,15 @@ Route::prefix('admin')
     ->name('admin.')
     ->group(function (): void {
         Route::get('/', DashboardController::class)->name('beranda');
+
+        Route::prefix('akun')
+            ->middleware('role:'.Role::Pj->value)
+            ->name('accounts.')
+            ->group(function (): void {
+                Route::get('/', [AccountController::class, 'index'])->name('index');
+                Route::post('/import', [AccountController::class, 'import'])->name('import');
+                Route::patch('/{user}/email', [AccountController::class, 'updateEmail'])->name('email');
+                Route::post('/send-code', [AccountController::class, 'sendCode'])->name('send-code');
+                Route::post('/activate', [AccountController::class, 'activate'])->name('activate');
+            });
     });

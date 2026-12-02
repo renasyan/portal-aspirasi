@@ -4,8 +4,8 @@
 > Di setiap chat/sesi baru, cukup baca file ini + `PORTAL.md` untuk langsung melanjutkan pekerjaan.
 
 **Terakhir diperbarui:** 2026-12-02  
-**Tugas terakhir selesai:** `T-05` (di branch `feat/T-05-account-activation-reset`, berbasis `develop` `cd4c25d`, siap commit/PR)  
-**Tugas berikutnya:** `T-06` (Manajemen akun khusus PJ: daftar pengguna, impor email CSV, kirim kode aktivasi via Mail, tombol Aktifkan satuan & massal, 3 status aktivasi, kartu Tingkat aktivasi vs target 75%)
+**Tugas terakhir selesai:** `T-06` (di branch `feat/T-06-account-management`, berbasis `develop` `8ae2f2e`, commit lokal hijau)  
+**Tugas berikutnya:** `T-07` (Homepage pengirim: header, kartu memo template & label Respon 3×24 jam, riwayat kendala + filter status, bottom nav)
 
 ---
 
