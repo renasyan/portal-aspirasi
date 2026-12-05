@@ -27,7 +27,7 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 
 ## M4 — Dashboard KPI
 - [x] **T-15** · Carbon · `KpiFilter` + Query KPI-01 s.d. KPI-04 (Aspirasi masuk). *Terima:* angka cocok dengan `demo-data.md`.
-- [ ] **T-16** · Carbon · Query KPI-05 s.d. KPI-09 (Sentimen & Penanganan, termasuk rata-rata hari tunggu & respons awal KPI-07 serta backlog per kategori KPI-09 sesuai SOP Tabel 7.4). *Terima:* angka cocok dengan `demo-data.md`.
+- [x] **T-16** · Carbon · Query KPI-05 s.d. KPI-09 (Sentimen & Penanganan, termasuk rata-rata hari tunggu & respons awal KPI-07 serta backlog per kategori KPI-09 sesuai SOP Tabel 7.4). *Terima:* angka cocok dengan `demo-data.md`.
 - [ ] **T-17** · Carbon · Query KPI-10 s.d. KPI-13 (Hasil penanganan, termasuk target KPI-11 85% & KPI-13 95% sesuai SOP Tabel 7.4). *Terima:* angka cocok dengan `demo-data.md`.
 - [ ] **T-18** · Neon · Halaman Dashboard: 4 kelompok A–D, Chart.js sesuai SOP Tabel 7.4 (KPI-03/05/08/13 donat, KPI-06 area, KPI-09 batang bertumpuk per kategori + backlog tertua → Detail aspirasi, KPI-10 funnel, KPI-11 gauge + batang per kategori target 85% + tabel SLA, KPI-12 batang per alasan), klik kategori = filter, tanpa nama pengirim. *Terima:* WV-12, WV-14 lolos.
 - [ ] **T-19** · Neon · Ekspor PDF (DomPDF) dan CSV (Laravel Excel) sesuai filter aktif.

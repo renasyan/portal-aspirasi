@@ -26,36 +26,22 @@ final class Kpi02SubmissionTrend extends KpiQuery
      */
     public function get(KpiFilter $filter): array
     {
-        $granularity = $filter->granularity();
+        $points = $this->bucketCounts($this->wallClockTimes($filter->query()), $filter);
 
-        $counts = $this->wallClockTimes($filter->query())
-            ->countBy(fn (CarbonImmutable $moment): string => $granularity->keyFor($moment))
-            ->all();
-
-        $points = [];
         $window = [];
-
-        for ($cursor = $granularity->startOf($filter->from); $cursor->lessThanOrEqualTo($filter->to); $cursor = $granularity->next($cursor)) {
-            $key = $granularity->keyFor($cursor);
-            $count = (int) ($counts[$key] ?? 0);
-
-            $window[] = $count;
+        foreach ($points as $index => $point) {
+            $window[] = $point['count'];
             if (count($window) > self::MOVING_AVERAGE_WINDOW) {
                 array_shift($window);
             }
 
-            $points[] = [
-                'key' => $key,
-                'start' => $cursor,
-                'count' => $count,
-                'moving_average' => round(array_sum($window) / count($window), 1),
-            ];
+            $points[$index]['moving_average'] = round(array_sum($window) / count($window), 1);
         }
 
         $total = array_sum(array_column($points, 'count'));
 
         return [
-            'granularity' => $granularity,
+            'granularity' => $filter->granularity(),
             'points' => $points,
             'total' => $total,
             'average' => $points === [] ? 0.0 : round($total / count($points), 1),
