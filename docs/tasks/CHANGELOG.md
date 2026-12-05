@@ -8,3 +8,4 @@
 | 2026-12-01 | T-03 | Sinkronisasi SOP terbaru (Nov 2026): selaraskan DECISIONS, PRD, domain, demo-data, BACKLOG (tutup D-15/T-27), target KPI-13 95%, dan 5 label RejectionReason | Gemini 4 Neon |
 | 2026-12-02 | T-04 | Tambah layout pengirim (mobile + bottom nav), layout admin (desktop + sidebar per peran PJ/KS), komponen status-badge & ticket-card, paket blade-heroicons, dan LayoutsAndComponentsTest | Gemini 4 Neon |
 | 2026-12-02 | T-05 | Implementasi reset password aktivasi (belum_aktif ke menunggu_aktivasi), gerbang login khusus akun aktif (WV-01), dan UI atur ulang sandi sesuai Figma 340:2 | Gemini 4 Neon |
+| 2026-12-05 | T-15 | Tambah KpiFilter (periode, kategori, sentimen, prioritas, status), TrendGranularity, dan query KPI-01 s.d. KPI-04 (total, tren + rata-rata bergerak, per kategori, heatmap hari x jam) yang portabel, serta InputKpiTest | Claude Opus 5.5 |

@@ -65,3 +65,12 @@
   - Fitur: daftar pengguna + filter peran/status aktivasi + pencarian portabel (`whereLike(..., caseSensitive: false)`), impor email (CSV), kirim kode aktivasi via `Mail`/`Notification` (berisi username `001+NISN`/`002+NISN`/`NIP` + tautan reset password), tombol **Aktifkan** (satuan & massal) yang mengisi `activation_status = aktif`, `activated_at`, `activated_by`, serta kartu **Tingkat aktivasi** vs target 75%.
   - UI sesuai Figma node `355:2` menggunakan `<x-admin-layout active-nav="akun">` dan Heroicons (`<x-heroicon-o-... />`).
 - **Ingat keputusan `TERBUKA` (`docs/DECISIONS.md`):** jangan implementasikan `D-08` (rating kepuasan / `T-25`) atau ubah rumus `D-09` (`T-26`; pakai rumus & target 95% SOP Tabel 7.4). Catatan: `D-15` (`T-27`) sudah **SELARAS/ditutup**, dan `D-06` tetap memakai default sementara 3/7/14 hari kerja sampai ditetapkan sekolah.
+
+---
+
+## 6. Jalur EDM — Dashboard KPI (paralel dengan T-06 dst.)
+- **Branch:** `feat/T-15-kpi-filter-input` (berbasis `develop` `8ae2f2e`). Pemilik jalur: tim EDM (T-15 s.d. T-19 + layanan Python `sentimen-api/`).
+- **`T-15` selesai:** `app/Queries/Kpi/` berisi `KpiFilter` (periode, kategori, + sentimen/prioritas/status sesuai filter Figma `404:582`), `TrendGranularity` (jam ≤ 1 hari, hari ≤ 31, minggu ≤ 92, lainnya bulan), `KpiQuery` (helper target, persen, waktu wall-clock), dan `Kpi01TotalAspirations`, `Kpi02SubmissionTrend` (+ rata-rata bergerak 3 titik), `Kpi03ByCategory`, `Kpi04SubmissionHeatmap` (hari ISO × jam). Tes `tests/Feature/Kpi/InputKpiTest.php` 15 tes; seluruh suite 93/93, Pint lolos.
+- **Pola query:** setiap kelas `KpiXX…` punya `get(KpiFilter $filter): array`. Pengelompokan waktu dilakukan di PHP dari nilai `created_at` mentah (portabel SQLite/MySQL/PostgreSQL). Filter sentimen memakai label efektif (`sentiment_corrected` ?? `sentiment`), filter prioritas memakai prioritas efektif (`priority` ?? `priority_suggested`).
+- **Catatan zona waktu (perlu keputusan tim):** `config/app.php` `timezone` = `UTC`, sedangkan seeder menulis jam WIB apa adanya. KPI membaca jam tersimpan sebagai jam WIB (wall-clock). Begitu `SubmitAspiration` (T-08) memakai `now()`, jam tersimpan akan UTC (selisih 7 jam di heatmap KPI-04) kecuali `APP_TIMEZONE`/`config('app.timezone')` diubah ke `Asia/Jakarta`.
+- **Berikutnya di jalur ini:** `T-16` (KPI-05 s.d. KPI-09), lalu `T-17`, `T-18` (UI Figma `404:582`; jenis grafik mengikuti SOP Tabel 7.4 di DECISIONS D-07), `T-19`.
