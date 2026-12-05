@@ -12,6 +12,27 @@ enum Role: string
     case Pj = 'pj';
     case Ks = 'ks';
 
+    /** @return list<string> */
+    public static function submitterValues(): array
+    {
+        return [
+            self::Siswa->value,
+            self::Ortu->value,
+            self::Guru->value,
+        ];
+    }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Siswa => 'Siswa',
+            self::Ortu => 'Orang tua',
+            self::Guru => 'Guru',
+            self::Pj => 'Penanggung jawab',
+            self::Ks => 'Kepala sekolah',
+        };
+    }
+
     public function isSubmitter(): bool
     {
         return in_array($this, [self::Siswa, self::Ortu, self::Guru], true);
