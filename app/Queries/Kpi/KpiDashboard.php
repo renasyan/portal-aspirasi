@@ -104,6 +104,47 @@ final class KpiDashboard
     }
 
     /**
+     * One row per indicator with its headline value and target, shared by the PDF and CSV exports.
+     *
+     * @param  array<string, mixed>  $kpi  Result of build().
+     * @return list<array{group: string, code: string, name: string, value: string, unit: string, target: string, status: string}>
+     */
+    public static function indicators(array $kpi): array
+    {
+        $n = fn (int|float|null $v, int $d = 0): string => self::number($v, $d);
+        $status = fn (?bool $meets): string => match ($meets) {
+            true => __('kpi.export.status_meets'),
+            false => __('kpi.export.status_below'),
+            null => __('kpi.export.status_monitor'),
+        };
+        $percentTarget = fn (?float $t): string => $t === null ? '—' : '≥ '.$n($t).'%';
+
+        $unit = __('kpi.unit.'.$kpi['kpi02']['granularity']->value);
+        $top = $kpi['kpi03']['items'][0] ?? null;
+        $heatmap = $kpi['kpi04'];
+        $negative = collect($kpi['kpi05']['items'])->firstWhere('sentiment.value', 'negatif');
+        $high = $kpi['kpi08']['items'][0];
+        $k07 = $kpi['kpi07'];
+
+        return [
+            ['group' => 'A', 'code' => 'KPI-01', 'name' => __('kpi.card.kpi01_title'), 'value' => $n($kpi['kpi01']['total']), 'unit' => __('kpi.card.unit_aspirations'), 'target' => '—', 'status' => $status(null)],
+            ['group' => 'A', 'code' => 'KPI-02', 'name' => __('kpi.export.kpi02_name', ['unit' => $unit]), 'value' => $n($kpi['kpi02']['average'], 1), 'unit' => __('kpi.card.unit_aspirations'), 'target' => '—', 'status' => $status(null)],
+            ['group' => 'A', 'code' => 'KPI-03', 'name' => __('kpi.export.kpi03_name'), 'value' => $top && $top['count'] ? $top['name'].' ('.$n($top['count']).'; '.$n($top['percent'], 1).'%)' : '—', 'unit' => '', 'target' => '—', 'status' => $status(null)],
+            ['group' => 'A', 'code' => 'KPI-04', 'name' => __('kpi.export.kpi04_name'), 'value' => $heatmap['peak_day'] === null ? '—' : __('kpi.days_long')[$heatmap['peak_day']].', '.sprintf('%02d.00', $heatmap['peak_hour']), 'unit' => 'WIB', 'target' => '—', 'status' => $status(null)],
+            ['group' => 'B', 'code' => 'KPI-05', 'name' => __('kpi.card.kpi05_title'), 'value' => $n($negative['percent'] ?? 0, 1), 'unit' => '%', 'target' => '—', 'status' => $status(null)],
+            ['group' => 'B', 'code' => 'KPI-06', 'name' => __('kpi.export.kpi06_name'), 'value' => $kpi['kpi06']['change_percent'] === null ? '—' : $n($kpi['kpi06']['change_percent'], 1), 'unit' => '%', 'target' => '—', 'status' => $status(null)],
+            ['group' => 'C', 'code' => 'KPI-07', 'name' => __('kpi.card.kpi07_title'), 'value' => $n($k07['pending']), 'unit' => __('kpi.card.unit_aspirations'), 'target' => '—', 'status' => $status(null)],
+            ['group' => 'C', 'code' => 'KPI-07', 'name' => __('kpi.export.kpi07_response_name'), 'value' => $k07['average_first_response_days'] === null ? '—' : $n($k07['average_first_response_days'], 2), 'unit' => __('kpi.export.working_days'), 'target' => $k07['target'] === null ? '—' : '≤ '.$n($k07['target']).' '.__('kpi.export.working_days'), 'status' => $status($k07['meets_target'])],
+            ['group' => 'C', 'code' => 'KPI-08', 'name' => __('kpi.export.kpi08_name'), 'value' => $n($high['percent'], 1), 'unit' => '%', 'target' => '—', 'status' => $status(null)],
+            ['group' => 'C', 'code' => 'KPI-09', 'name' => __('kpi.card.kpi09_title'), 'value' => $n($kpi['kpi09']['total']).' ('.$n($kpi['kpi09']['overdue']).' '.__('kpi.export.overdue_lower').')', 'unit' => __('kpi.card.unit_aspirations'), 'target' => '—', 'status' => $status(null)],
+            ['group' => 'D', 'code' => 'KPI-10', 'name' => __('kpi.kpi10_title'), 'value' => $n($kpi['kpi10']['rate'], 1), 'unit' => '%', 'target' => $percentTarget($kpi['kpi10']['target']), 'status' => $status(null)],
+            ['group' => 'D', 'code' => 'KPI-11', 'name' => __('kpi.kpi11_title'), 'value' => $n($kpi['kpi11']['rate'], 1), 'unit' => '%', 'target' => $percentTarget($kpi['kpi11']['target']), 'status' => $status($kpi['kpi11']['meets_target'])],
+            ['group' => 'D', 'code' => 'KPI-12', 'name' => __('kpi.kpi12_title'), 'value' => $n($kpi['kpi12']['rate'], 1), 'unit' => '%', 'target' => $percentTarget($kpi['kpi12']['target']), 'status' => $status(null)],
+            ['group' => 'D', 'code' => 'KPI-13', 'name' => __('kpi.kpi13_title'), 'value' => $n($kpi['kpi13']['rate'], 1), 'unit' => '%', 'target' => $percentTarget($kpi['kpi13']['target']), 'status' => $status($kpi['kpi13']['meets_target'])],
+        ];
+    }
+
+    /**
      * Indonesian number format: 1.234,5.
      */
     public static function number(int|float|null $value, int $decimals = 0): string

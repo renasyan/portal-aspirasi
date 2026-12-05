@@ -47,6 +47,20 @@
                 <h1 class="text-[30px] font-extrabold leading-tight text-[#1f1f1f]">{{ __('kpi.heading') }}</h1>
                 <p class="text-[13.5px] text-[#6f6f6f]">{{ __('kpi.subheading') }}</p>
             </div>
+
+            {{-- Ekspor sesuai filter aktif (T-19) --}}
+            <div class="flex shrink-0 items-center gap-[8px]">
+                <a href="{{ route('admin.kpi.export.csv', $query) }}"
+                    class="inline-flex items-center gap-[6px] rounded-[999px] border-[1.5px] border-[#f1ebe3] bg-white px-[16px] py-[9px] text-[14px] font-semibold text-[#1f1f1f] transition hover:border-[#f9c9a0] hover:bg-[#fff1e4]">
+                    <x-heroicon-o-table-cells class="size-[16px] text-[#6f6f6f]" />
+                    {{ __('kpi.export.csv') }}
+                </a>
+                <a href="{{ route('admin.kpi.export.pdf', $query) }}"
+                    class="inline-flex items-center gap-[6px] rounded-[999px] bg-[#f47c20] px-[18px] py-[10px] text-[14px] font-semibold text-white transition hover:bg-[#e06b12]">
+                    <x-heroicon-o-arrow-down-tray class="size-[16px]" />
+                    {{ __('kpi.export.pdf') }}
+                </a>
+            </div>
         </div>
 
         {{-- Filter (Figma 404:655) --}}

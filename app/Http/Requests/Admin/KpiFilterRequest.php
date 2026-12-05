@@ -7,6 +7,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\AspirationStatus;
 use App\Enums\Priority;
 use App\Enums\Sentiment;
+use App\Models\Category;
 use App\Queries\Kpi\KpiFilter;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -85,6 +86,41 @@ class KpiFilterRequest extends FormRequest
             'month' => __('kpi.period.month'),
             default => __('kpi.period.custom'),
         };
+    }
+
+    /**
+     * Human-readable list of the non-period filters, e.g. ["Kategori: Fasilitas dan Infrastruktur"].
+     *
+     * @return list<string>
+     */
+    public function activeFilterLabels(): array
+    {
+        $labels = [];
+
+        if ($this->filled('category')) {
+            $labels[] = __('kpi.filter.category').': '.Category::query()->whereKey($this->validated('category'))->value('name');
+        }
+        if ($this->filled('sentiment')) {
+            $labels[] = __('kpi.filter.sentiment').': '.__('kpi.sentiment.'.$this->validated('sentiment'));
+        }
+        if ($this->filled('priority')) {
+            $labels[] = __('kpi.filter.priority').': '.__('kpi.priority.'.$this->validated('priority'));
+        }
+        if ($this->filled('status')) {
+            $labels[] = __('kpi.filter.status').': '.AspirationStatus::from((string) $this->validated('status'))->label();
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Period label with its dates, e.g. "Tahun ajaran 2026/2027 (1 Jul 2026 – 31 Des 2026)".
+     */
+    public function periodRangeLabel(KpiFilter $filter): string
+    {
+        $date = fn (CarbonImmutable $d): string => $d->day.' '.__('kpi.months_short')[$d->month].' '.$d->year;
+
+        return $this->periodLabel().' ('.$date($filter->from).' – '.$date($filter->to).')';
     }
 
     /**

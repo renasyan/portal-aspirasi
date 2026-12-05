@@ -18,4 +18,6 @@ Route::prefix('admin')
     ->group(function (): void {
         Route::get('/', DashboardController::class)->name('beranda');
         Route::get('/kpi', [KpiDashboardController::class, 'index'])->name('kpi.index');
+        Route::get('/kpi/export/pdf', [KpiDashboardController::class, 'exportPdf'])->name('kpi.export.pdf');
+        Route::get('/kpi/export/csv', [KpiDashboardController::class, 'exportCsv'])->name('kpi.export.csv');
     });
