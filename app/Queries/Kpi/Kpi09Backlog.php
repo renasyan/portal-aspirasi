@@ -36,7 +36,9 @@ final class Kpi09Backlog extends KpiQuery
      *         submitted_at: CarbonImmutable,
      *         age_working_days: int,
      *         sla_due_at: CarbonImmutable|null,
+     *         sla_remaining_working_days: int|null,
      *         is_overdue: bool,
+     *         is_near_due: bool,
      *     }>,
      * }
      */
@@ -96,7 +98,12 @@ final class Kpi09Backlog extends KpiQuery
                 'submitted_at' => CarbonImmutable::instance($a->created_at),
                 'age_working_days' => $this->workingDaysBetween($a->created_at, $now),
                 'sla_due_at' => $a->sla_due_at === null ? null : CarbonImmutable::instance($a->sla_due_at),
+                'sla_remaining_working_days' => $a->sla_due_at === null ? null : $this->workingDaysBetween($now, $a->sla_due_at),
                 'is_overdue' => $a->sla_due_at !== null && $a->sla_due_at->lessThan($now),
+                // "Mendekati SLA" = not overdue yet and at most config('aspirasi.sla.warning_days') working days left.
+                'is_near_due' => $a->sla_due_at !== null
+                    && ! $a->sla_due_at->lessThan($now)
+                    && $this->workingDaysBetween($now, $a->sla_due_at) <= (int) config('aspirasi.sla.warning_days', 1),
             ])
             ->all();
 
