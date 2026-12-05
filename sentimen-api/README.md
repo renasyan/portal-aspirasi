@@ -46,4 +46,11 @@ Contoh body untuk `POST /predict`:
 - Waktu respons rata-rata ±76 ms (batas kontrak 5 detik).
 - `urgency` selalu `null`, karena model hanya dilatih untuk sentimen (dibolehkan kontrak).
 
-Sisi Laravel yang memanggil API ini (`IndoBertClassifier`, job `ClassifySentiment`) dikerjakan di T-09 dan T-20.
+## Menyambungkan ke Laravel (T-20)
+
+1. Nyalakan layanan ini (lihat di atas).
+2. Di `.env` Laravel: `SENTIMENT_DRIVER=indobert` dan `SENTIMENT_API_KEY=` kunci yang sama.
+3. Cek koneksi: `php artisan aspirasi:sentiment-check`.
+4. Jalankan `php artisan queue:work`. Setiap aspirasi baru dari form akan dilabeli otomatis oleh model ini.
+
+Kalau layanan mati, aspirasi tetap tersimpan. Job mencoba ulang 3× (30 detik, 2 menit, 10 menit), lalu label dibiarkan kosong ("Belum terklasifikasi") dan PJ melabeli manual.

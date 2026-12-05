@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\SentimentClassifier;
 use App\Services\Sentiment\FakeClassifier;
+use App\Services\Sentiment\IndoBertClassifier;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -21,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
 
             return match ($driver) {
                 'fake' => new FakeClassifier,
+                'indobert' => IndoBertClassifier::fromConfig(),
                 default => throw new InvalidArgumentException("Driver sentimen tidak didukung: {$driver}"),
             };
         });

@@ -33,7 +33,7 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 - [x] **T-19** · Neon · Ekspor PDF (DomPDF) dan CSV (Laravel Excel) sesuai filter aktif.
 
 ## M5 — Pengaturan & integrasi
-- [ ] **T-20** · Carbon · `IndoBertClassifier` sesuai `docs/agents/sentiment-api.md` (label + urgensi, API key, timeout 5 dtk, retry 3×, fallback `null`) + perintah `aspirasi:sentiment-check`. Tes memakai `Http::fake()`.
+- [x] **T-20** · Carbon · `IndoBertClassifier` sesuai `docs/agents/sentiment-api.md` (label + urgensi, API key, timeout 5 dtk, retry 3×, fallback `null`) + perintah `aspirasi:sentiment-check`. Tes memakai `Http::fake()`.
 - [ ] **T-21** · Neon · Pengaturan (KS): kategori per peran, kebijakan SLA, target KPI, daftar hari libur.
 - [ ] **T-22** · Neon · Notifikasi (database + email): tiket diterima, ditolak, selesai.
 
