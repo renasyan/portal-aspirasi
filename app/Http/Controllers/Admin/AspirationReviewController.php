@@ -8,7 +8,9 @@ use App\Actions\Aspiration\ApproveAspiration;
 use App\Actions\Aspiration\CorrectCategory;
 use App\Actions\Aspiration\CorrectSentiment;
 use App\Actions\Aspiration\ForwardToPrincipal;
+use App\Actions\Aspiration\RecordFollowUp;
 use App\Actions\Aspiration\RejectAspiration;
+use App\Actions\Aspiration\ResolveWithEvidence;
 use App\Actions\Aspiration\SetPriority;
 use App\Enums\Priority;
 use App\Enums\RejectionReason;
@@ -19,7 +21,9 @@ use App\Http\Requests\Admin\ApproveAspirationRequest;
 use App\Http\Requests\Admin\CorrectCategoryRequest;
 use App\Http\Requests\Admin\CorrectSentimentRequest;
 use App\Http\Requests\Admin\ForwardAspirationRequest;
+use App\Http\Requests\Admin\RecordFollowUpRequest;
 use App\Http\Requests\Admin\RejectAspirationRequest;
+use App\Http\Requests\Admin\ResolveAspirationRequest;
 use App\Http\Requests\Admin\SetPriorityRequest;
 use App\Models\Aspiration;
 use App\Models\Category;
@@ -163,5 +167,38 @@ class AspirationReviewController extends Controller
         );
 
         return back()->with('status', __('admin.flash_rejected'));
+    }
+
+    public function followUp(
+        RecordFollowUpRequest $request,
+        Aspiration $aspiration,
+        RecordFollowUp $action,
+    ): RedirectResponse {
+        Gate::authorize('followUpByPj', $aspiration);
+
+        $action->handle(
+            $request->user(),
+            $aspiration,
+            (string) $request->validated('note'),
+        );
+
+        return back()->with('status', __('admin.flash_followup_recorded'));
+    }
+
+    public function resolve(
+        ResolveAspirationRequest $request,
+        Aspiration $aspiration,
+        ResolveWithEvidence $action,
+    ): RedirectResponse {
+        Gate::authorize('followUpByPj', $aspiration);
+
+        $action->handle(
+            $request->user(),
+            $aspiration,
+            $request->file('evidence'),
+            $request->validated('note'),
+        );
+
+        return back()->with('status', __('admin.flash_resolved'));
     }
 }

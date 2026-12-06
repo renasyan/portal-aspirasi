@@ -47,7 +47,7 @@ class ApproveAspiration
                 'status' => AspirationStatus::Approved,
                 'decided_at' => $decidedAt,
                 'decided_by' => $actor->id,
-                'sla_due_at' => $slaDueAt,
+                'sla_due_at' => $slaDueAt->setTimezone((string) config('app.timezone', 'UTC')),
                 'rejection_reason' => null,
                 'rejection_note' => null,
             ]);

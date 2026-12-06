@@ -31,6 +31,10 @@ Route::prefix('admin')
                 ->name('aspirations.priority');
             Route::post('/antrean/{aspiration}/teruskan', [AspirationReviewController::class, 'forward'])
                 ->name('aspirations.forward');
+            Route::post('/antrean/{aspiration}/tindak-lanjut', [AspirationReviewController::class, 'followUp'])
+                ->name('aspirations.follow-up');
+            Route::post('/antrean/{aspiration}/selesai', [AspirationReviewController::class, 'resolve'])
+                ->name('aspirations.resolve');
         });
 
         Route::middleware('role:'.Role::Ks->value)->group(function (): void {
