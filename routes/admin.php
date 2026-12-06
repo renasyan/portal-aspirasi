@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Role;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\QueueController;
 use Illuminate\Support\Facades\Route;
 
 $adminRoles = implode('|', [
@@ -17,6 +18,7 @@ Route::prefix('admin')
     ->name('admin.')
     ->group(function (): void {
         Route::get('/', DashboardController::class)->name('beranda');
+        Route::get('/antrean', QueueController::class)->name('queue.index');
 
         Route::prefix('akun')
             ->middleware('role:'.Role::Pj->value)
