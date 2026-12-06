@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Role;
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\AspirationReviewController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\QueueController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,25 @@ Route::prefix('admin')
     ->group(function (): void {
         Route::get('/', DashboardController::class)->name('beranda');
         Route::get('/antrean', QueueController::class)->name('queue.index');
+        Route::get('/antrean/{aspiration}', [AspirationReviewController::class, 'show'])->name('aspirations.show');
+
+        Route::middleware('role:'.Role::Pj->value)->group(function (): void {
+            Route::patch('/antrean/{aspiration}/sentimen', [AspirationReviewController::class, 'correctSentiment'])
+                ->name('aspirations.sentiment');
+            Route::patch('/antrean/{aspiration}/kategori', [AspirationReviewController::class, 'correctCategory'])
+                ->name('aspirations.category');
+            Route::patch('/antrean/{aspiration}/prioritas', [AspirationReviewController::class, 'setPriority'])
+                ->name('aspirations.priority');
+            Route::post('/antrean/{aspiration}/teruskan', [AspirationReviewController::class, 'forward'])
+                ->name('aspirations.forward');
+        });
+
+        Route::middleware('role:'.Role::Ks->value)->group(function (): void {
+            Route::post('/antrean/{aspiration}/setujui', [AspirationReviewController::class, 'approve'])
+                ->name('aspirations.approve');
+            Route::post('/antrean/{aspiration}/tolak', [AspirationReviewController::class, 'reject'])
+                ->name('aspirations.reject');
+        });
 
         Route::prefix('akun')
             ->middleware('role:'.Role::Pj->value)
