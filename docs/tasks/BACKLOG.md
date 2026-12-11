@@ -20,10 +20,10 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 - [x] **T-10** · Neon · Riwayat aspirasi + Detail riwayat (timeline dari `aspiration_logs`, alasan penolakan, catatan & bukti penyelesaian). `AttachmentController` + signed URL 10 menit + Policy kepemilikan. Rejected tampil di grup "Selesai" dengan badge "Ditolak" (D-10).
 
 ## M3 — POV Admin: alur tiket
-- [ ] **T-11** · Neon · Beranda admin: ringkasan tugas (cek ulang [PJ], validasi [KS], mendekati/lewat SLA).
-- [ ] **T-12** · Neon · Antrean aspirasi: tabel, search, filter status·kategori·prioritas, kolom sentimen·prioritas (final/saran)·sisa SLA, urutan default prioritas lalu tertua.
-- [ ] **T-13** · Carbon · Detail aspirasi + Actions `CorrectSentiment`, `CorrectCategory`, `SetPriority`, `ForwardToPrincipal` (PJ; prioritas final wajib), `ApproveAspiration`, `RejectAspiration` (KS; kode alasan + catatan wajib, surat opsional; hanya jika sudah diteruskan). *Terima:* WV-02, WV-06, WV-07, WV-08 lolos; semua transisi ilegal ditolak.
-- [ ] **T-14** · Carbon · `RecordFollowUp` dan `ResolveWithEvidence` (bukti wajib), hitung `sla_due_at` dari `sla_policies` + `WorkingDays` (termasuk libur). *Terima:* WV-09 s.d. WV-12 lolos.
+- [x] **T-11** · Neon · Beranda admin: ringkasan tugas (cek ulang [PJ], validasi [KS], mendekati/lewat SLA).
+- [x] **T-12** · Neon · Antrean aspirasi: tabel, search, filter status·kategori·prioritas, kolom sentimen·prioritas (final/saran)·sisa SLA, urutan default prioritas lalu tertua.
+- [x] **T-13** · Carbon · Detail aspirasi + Actions `CorrectSentiment`, `CorrectCategory`, `SetPriority`, `ForwardToPrincipal` (PJ; prioritas final wajib), `ApproveAspiration`, `RejectAspiration` (KS; kode alasan + catatan wajib, surat opsional; hanya jika sudah diteruskan). *Terima:* WV-02, WV-06, WV-07, WV-08 lolos; semua transisi ilegal ditolak.
+- [x] **T-14** · Carbon · `RecordFollowUp` dan `ResolveWithEvidence` (bukti wajib), hitung `sla_due_at` dari `sla_policies` + `WorkingDays` (termasuk libur). *Terima:* WV-09 s.d. WV-12 lolos.
 
 ## M4 — Dashboard KPI
 - [x] **T-15** · Carbon · `KpiFilter` + Query KPI-01 s.d. KPI-04 (Aspirasi masuk). *Terima:* angka cocok dengan `demo-data.md`.
