@@ -61,6 +61,21 @@ enum AspirationStatus: string
         };
     }
 
+    /**
+     * Resolve status values belonging to a submitter filter group (D-10).
+     *
+     * @return list<string>|null
+     */
+    public static function valuesForSubmitterGroup(string $group): ?array
+    {
+        return match ($group) {
+            'menunggu' => [self::Pending->value],
+            'diproses' => [self::Approved->value, self::InProgress->value],
+            'selesai' => [self::Resolved->value, self::Rejected->value],
+            default => null,
+        };
+    }
+
     /** Badge di POV Pengirim memakai label SOP yang sama dengan admin (D-10). */
     public function submitterLabel(): string
     {

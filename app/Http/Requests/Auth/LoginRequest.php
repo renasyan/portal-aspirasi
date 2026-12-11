@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -53,6 +54,16 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $user = Auth::user();
+
+        if (! ($user instanceof User) || ! $user->activation_status->canLogin()) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'username' => trans('auth.account_pending'),
+            ]);
+        }
     }
 
     /**

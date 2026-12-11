@@ -71,16 +71,14 @@ class UserFactory extends Factory
 
     public function withRole(Role $role): static
     {
-        $username = match ($role) {
-            Role::Siswa, Role::Ortu => $role->usernamePrefix().fake()->unique()->numerify('##########'),
-            Role::Guru => fake()->unique()->numerify('##################'),
-            Role::Pj => 'pj_'.fake()->unique()->numerify('####'),
-            Role::Ks => 'ks_'.fake()->unique()->numerify('####'),
-        };
-
         return $this
             ->state(fn (array $attributes): array => [
-                'username' => $username,
+                'username' => match ($role) {
+                    Role::Siswa, Role::Ortu => $role->usernamePrefix().fake()->unique()->numerify('##########'),
+                    Role::Guru => fake()->unique()->numerify('##################'),
+                    Role::Pj => 'pj_'.fake()->unique()->numerify('####'),
+                    Role::Ks => 'ks_'.fake()->unique()->numerify('####'),
+                },
             ])
             ->afterCreating(function (User $user) use ($role): void {
                 SpatieRole::findOrCreate($role->value, 'web');

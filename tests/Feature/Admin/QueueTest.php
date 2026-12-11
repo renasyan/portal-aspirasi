@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\Priority;
+use App\Models\Aspiration;
+use App\Models\Category;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Carbon;
+
+beforeEach(function (): void {
+    $this->seed(RoleSeeder::class);
+});
+
+it('mengurutkan antrean default berdasarkan prioritas efektif lalu tiket tertua', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-10 10:00:00', 'Asia/Jakarta'));
+
+    $pj = User::factory()->pj()->create();
+    $category = Category::factory()->create();
+
+    $rendah = Aspiration::factory()->approved()->rendah()->create([
+        'category_id' => $category->id,
+        'created_at' => now()->subDays(5),
+        'memo' => 'Tiket rendah paling lama.',
+    ]);
+
+    $tinggiBaru = Aspiration::factory()->approved()->tinggi()->create([
+        'category_id' => $category->id,
+        'created_at' => now()->subDay(),
+        'memo' => 'Tiket tinggi lebih baru.',
+    ]);
+
+    $tinggiLama = Aspiration::factory()->pending()->create([
+        'category_id' => $category->id,
+        'priority' => null,
+        'priority_suggested' => Priority::Tinggi,
+        'created_at' => now()->subDays(3),
+        'memo' => 'Tiket saran tinggi lebih lama.',
+    ]);
+
+    $sedang = Aspiration::factory()->approved()->sedang()->create([
+        'category_id' => $category->id,
+        'created_at' => now()->subDays(4),
+        'memo' => 'Tiket sedang.',
+    ]);
+
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            $tinggiLama->ticket_code,
+            $tinggiBaru->ticket_code,
+            $sedang->ticket_code,
+            $rendah->ticket_code,
+        ])
+        ->assertSee('Saran: Tinggi');
+
+    Carbon::setTestNow();
+});
+
+it('mendukung filter status, kategori, prioritas, fokus SLA, dan pencarian portabel', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-10 10:00:00', 'Asia/Jakarta'));
+
+    $ks = User::factory()->ks()->create();
+    $catFasilitas = Category::factory()->create(['name' => 'Fasilitas dan Infrastruktur']);
+    $catAkademik = Category::factory()->create(['name' => 'Akademik dan Pembelajaran']);
+
+    $target = Aspiration::factory()->inProgress()->tinggi()->create([
+        'category_id' => $catFasilitas->id,
+        'memo' => 'Proyektor Lab RPL 2 mati total saat praktik.',
+        'location' => 'Lab RPL 2',
+        'sla_due_at' => now()->subDay(),
+    ]);
+
+    $other = Aspiration::factory()->resolved()->rendah()->create([
+        'category_id' => $catAkademik->id,
+        'memo' => 'Jadwal bimbingan olimpiade matematika.',
+        'location' => 'Ruang Guru',
+    ]);
+
+    // Filter status + category + priority
+    $this->actingAs($ks)
+        ->get(route('admin.queue.index', [
+            'status' => 'in_progress',
+            'category' => $catFasilitas->id,
+            'priority' => 'tinggi',
+        ]))
+        ->assertOk()
+        ->assertSee($target->ticket_code)
+        ->assertSee('Lewat SLA')
+        ->assertDontSee($other->ticket_code);
+
+    // Case-insensitive search
+    $this->actingAs($ks)
+        ->get(route('admin.queue.index', ['q' => 'lab rpl 2']))
+        ->assertOk()
+        ->assertSee($target->ticket_code)
+        ->assertDontSee($other->ticket_code);
+
+    // Fokus SLA
+    $this->actingAs($ks)
+        ->get(route('admin.queue.index', ['sla' => 'attention']))
+        ->assertOk()
+        ->assertSee($target->ticket_code)
+        ->assertDontSee($other->ticket_code);
+
+    Carbon::setTestNow();
+});
+
+it('menolak akses antrean admin untuk pengirim', function (): void {
+    $siswa = User::factory()->siswa()->create();
+
+    $this->actingAs($siswa)
+        ->get(route('admin.queue.index'))
+        ->assertForbidden();
+});
