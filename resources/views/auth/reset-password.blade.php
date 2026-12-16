@@ -55,16 +55,96 @@
             </section>
 
             {{-- Form Card (Figma 340:40) --}}
+            @php
+                $resetValidationMessages = [
+                    'email_required' => __('auth.validation_email_required'),
+                    'email_invalid' => __('auth.validation_email_invalid'),
+                    'password_required' => __('auth.validation_password_required'),
+                    'password_min' => __('auth.validation_password_min'),
+                    'password_number' => __('auth.validation_password_number'),
+                    'confirm_required' => __('auth.validation_password_confirm_required'),
+                    'confirm_mismatch' => __('auth.validation_password_confirm_mismatch'),
+                ];
+            @endphp
+
             <form
                 method="POST"
                 action="{{ route('password.store') }}"
+                novalidate
                 x-data="{
+                    messages: @js($resetValidationMessages),
+                    showEmailInput: @js($showEmailInput),
+                    email: @js((string) $prefilledEmail),
                     password: '',
+                    passwordConfirmation: '',
                     showPassword: false,
                     showConfirm: false,
+                    touched: { email: false, password: false, confirm: false },
+                    clientErrors: { email: '', password: '', confirm: '' },
+                    serverErrors: {
+                        email: @js($errors->first('email') ?? ''),
+                        password: @js($errors->first('password') ?? ''),
+                        confirm: @js($errors->first('password_confirmation') ?? ''),
+                    },
                     get hasMinLength() { return this.password.length >= 8; },
                     get hasNumber() { return /\d/.test(this.password); },
+                    get emailError() { return this.clientErrors.email || this.serverErrors.email; },
+                    get passwordError() { return this.clientErrors.password || this.serverErrors.password; },
+                    get confirmError() { return this.clientErrors.confirm || this.serverErrors.confirm; },
+                    validateEmail() {
+                        if (!this.showEmailInput) {
+                            this.clientErrors.email = '';
+                            return;
+                        }
+                        const val = this.email.trim();
+                        if (!val) {
+                            this.clientErrors.email = this.messages.email_required;
+                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                            this.clientErrors.email = this.messages.email_invalid;
+                        } else {
+                            this.clientErrors.email = '';
+                        }
+                    },
+                    validatePassword() {
+                        if (!this.password) {
+                            this.clientErrors.password = this.messages.password_required;
+                        } else if (!this.hasMinLength) {
+                            this.clientErrors.password = this.messages.password_min;
+                        } else if (!this.hasNumber) {
+                            this.clientErrors.password = this.messages.password_number;
+                        } else {
+                            this.clientErrors.password = '';
+                        }
+                    },
+                    validateConfirm() {
+                        if (!this.passwordConfirmation) {
+                            this.clientErrors.confirm = this.messages.confirm_required;
+                        } else if (this.passwordConfirmation !== this.password) {
+                            this.clientErrors.confirm = this.messages.confirm_mismatch;
+                        } else {
+                            this.clientErrors.confirm = '';
+                        }
+                    },
+                    handleSubmit(event) {
+                        this.touched.email = true;
+                        this.touched.password = true;
+                        this.touched.confirm = true;
+                        this.validateEmail();
+                        this.validatePassword();
+                        this.validateConfirm();
+                        if (this.clientErrors.email || this.clientErrors.password || this.clientErrors.confirm) {
+                            event.preventDefault();
+                            if (this.clientErrors.email) {
+                                this.$refs.emailInput?.focus();
+                            } else if (this.clientErrors.password) {
+                                this.$refs.passwordInput?.focus();
+                            } else if (this.clientErrors.confirm) {
+                                this.$refs.confirmInput?.focus();
+                            }
+                        }
+                    }
                 }"
+                x-on:submit="handleSubmit($event)"
                 class="w-full rounded-[16px] border border-slate-200/80 bg-white p-[20px] shadow-[0_10px_15px_rgba(15,23,42,0.07),0_2px_4px_rgba(15,23,42,0.03)]"
             >
                 @csrf
@@ -76,22 +156,44 @@
                         <label for="email" class="block text-[13px] font-bold leading-[19.5px] text-[#1e293b]">
                             {{ __('auth.email_label') }}
                         </label>
-                        <div class="mt-[6px] flex items-center rounded-[12px] border border-slate-200/90 bg-[#f8fafc]/70 focus-within:border-[#f97316] focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                        <div
+                            class="mt-[6px] flex items-center rounded-[12px] border transition"
+                            :class="emailError
+                                ? 'border-[#dc2626] bg-[#fff1f2]/40 focus-within:border-[#dc2626] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#dc2626]/20'
+                                : 'border-slate-200/90 bg-[#f8fafc]/70 focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20'"
+                        >
                             <span class="flex pl-[14px] text-[#94a3b8]">
                                 <x-heroicon-o-envelope class="size-[20px]" />
                             </span>
                             <input
+                                x-ref="emailInput"
                                 id="email"
                                 type="email"
                                 name="email"
-                                value="{{ $prefilledEmail }}"
+                                x-model="email"
+                                x-on:input="serverErrors.email = ''; if (touched.email) validateEmail()"
+                                x-on:blur="touched.email = true; validateEmail()"
+                                :aria-invalid="emailError ? 'true' : 'false'"
+                                aria-describedby="reset-email-error"
                                 required
                                 autocomplete="username"
                                 placeholder="{{ __('auth.placeholder_email') }}"
                                 class="h-[50px] w-full border-0 bg-transparent pl-[12px] pr-[14px] text-[14px] font-semibold text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none focus:ring-0"
                             />
                         </div>
-                        <x-input-error :messages="$errors->get('email')" class="mt-[6px]" />
+                        <p
+                            id="reset-email-error"
+                            x-show="emailError !== ''"
+                            x-cloak
+                            role="alert"
+                            class="mt-[6px] flex items-start gap-[6px] text-[12px] font-semibold leading-[16px] text-[#dc2626]"
+                        >
+                            <x-heroicon-o-exclamation-triangle class="mt-[1px] size-[14px] shrink-0 text-[#dc2626]" aria-hidden="true" />
+                            <span x-text="emailError"></span>
+                        </p>
+                        <noscript>
+                            <x-input-error :messages="$errors->get('email')" class="mt-[6px]" />
+                        </noscript>
                     </div>
                 @else
                     <input type="hidden" name="email" value="{{ $prefilledEmail }}">
@@ -104,15 +206,25 @@
                     <label for="password" class="block text-[13px] font-bold leading-[19.5px] text-[#1e293b]">
                         {{ __('auth.new_password_label') }}
                     </label>
-                    <div class="mt-[6px] flex items-center rounded-[12px] border border-slate-200/90 bg-[#f8fafc]/70 focus-within:border-[#f97316] focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                    <div
+                        class="mt-[6px] flex items-center rounded-[12px] border transition"
+                        :class="passwordError
+                            ? 'border-[#dc2626] bg-[#fff1f2]/40 focus-within:border-[#dc2626] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#dc2626]/20'
+                            : 'border-slate-200/90 bg-[#f8fafc]/70 focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20'"
+                    >
                         <span class="flex pl-[14px] text-[#94a3b8]">
                             <x-heroicon-o-lock-closed class="size-[20px]" />
                         </span>
                         <input
+                            x-ref="passwordInput"
                             id="password"
                             name="password"
                             x-model="password"
+                            x-on:input="serverErrors.password = ''; if (touched.password) validatePassword(); if (touched.confirm) validateConfirm()"
+                            x-on:blur="touched.password = true; validatePassword()"
                             :type="showPassword ? 'text' : 'password'"
+                            :aria-invalid="passwordError ? 'true' : 'false'"
+                            aria-describedby="reset-password-error"
                             required
                             autofocus
                             autocomplete="new-password"
@@ -141,7 +253,19 @@
                         </span>
                     </div>
 
-                    <x-input-error :messages="$errors->get('password')" class="mt-[6px]" />
+                    <p
+                        id="reset-password-error"
+                        x-show="passwordError !== ''"
+                        x-cloak
+                        role="alert"
+                        class="mt-[6px] flex items-start gap-[6px] text-[12px] font-semibold leading-[16px] text-[#dc2626]"
+                    >
+                        <x-heroicon-o-exclamation-triangle class="mt-[1px] size-[14px] shrink-0 text-[#dc2626]" aria-hidden="true" />
+                        <span x-text="passwordError"></span>
+                    </p>
+                    <noscript>
+                        <x-input-error :messages="$errors->get('password')" class="mt-[6px]" />
+                    </noscript>
                 </div>
 
                 {{-- Ulangi kata sandi baru --}}
@@ -149,14 +273,25 @@
                     <label for="password_confirmation" class="block text-[13px] font-bold leading-[19.5px] text-[#1e293b]">
                         {{ __('auth.confirm_password_label') }}
                     </label>
-                    <div class="mt-[6px] flex items-center rounded-[12px] border border-slate-200/90 bg-[#f8fafc]/70 focus-within:border-[#f97316] focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                    <div
+                        class="mt-[6px] flex items-center rounded-[12px] border transition"
+                        :class="confirmError
+                            ? 'border-[#dc2626] bg-[#fff1f2]/40 focus-within:border-[#dc2626] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#dc2626]/20'
+                            : 'border-slate-200/90 bg-[#f8fafc]/70 focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20'"
+                    >
                         <span class="flex pl-[14px] text-[#94a3b8]">
                             <x-heroicon-o-shield-check class="size-[20px]" />
                         </span>
                         <input
+                            x-ref="confirmInput"
                             id="password_confirmation"
                             name="password_confirmation"
+                            x-model="passwordConfirmation"
+                            x-on:input="serverErrors.confirm = ''; if (touched.confirm) validateConfirm()"
+                            x-on:blur="touched.confirm = true; validateConfirm()"
                             :type="showConfirm ? 'text' : 'password'"
+                            :aria-invalid="confirmError ? 'true' : 'false'"
+                            aria-describedby="reset-confirm-error"
                             required
                             autocomplete="new-password"
                             placeholder="{{ __('auth.placeholder_confirm_password') }}"
@@ -173,7 +308,19 @@
                         </button>
                     </div>
 
-                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-[6px]" />
+                    <p
+                        id="reset-confirm-error"
+                        x-show="confirmError !== ''"
+                        x-cloak
+                        role="alert"
+                        class="mt-[6px] flex items-start gap-[6px] text-[12px] font-semibold leading-[16px] text-[#dc2626]"
+                    >
+                        <x-heroicon-o-exclamation-triangle class="mt-[1px] size-[14px] shrink-0 text-[#dc2626]" aria-hidden="true" />
+                        <span x-text="confirmError"></span>
+                    </p>
+                    <noscript>
+                        <x-input-error :messages="$errors->get('password_confirmation')" class="mt-[6px]" />
+                    </noscript>
                 </div>
 
                 {{-- Action row --}}

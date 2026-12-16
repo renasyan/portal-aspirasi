@@ -129,6 +129,19 @@
                                     {{ $submitterIdentity($authUser) }}
                                 </span>
                             </div>
+
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    aria-label="{{ __('portal.logout') }}"
+                                    title="{{ __('portal.logout') }}"
+                                    class="inline-flex h-10 items-center gap-1.5 rounded-[11px] border border-slate-200/90 bg-white px-3 text-[12.5px] font-bold text-[#334155] transition hover:border-rose-200 hover:bg-rose-50 hover:text-[#be123c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                                >
+                                    <x-heroicon-o-arrow-right-start-on-rectangle class="size-[17px]" />
+                                    <span>{{ __('portal.logout') }}</span>
+                                </button>
+                            </form>
                         @endauth
                     </div>
                 </div>
@@ -176,6 +189,20 @@
                                 >
                                     <x-heroicon-o-bell class="size-[20px]" />
                                 </button>
+
+                                @auth
+                                    <form method="POST" action="{{ route('logout') }}">
+                                        @csrf
+                                        <button
+                                            type="submit"
+                                            aria-label="{{ __('portal.logout') }}"
+                                            title="{{ __('portal.logout') }}"
+                                            class="inline-flex size-[44px] items-center justify-center rounded-[12px] border border-slate-200/90 bg-white text-[#334155] transition hover:border-rose-200 hover:bg-rose-50 hover:text-[#be123c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                                        >
+                                            <x-heroicon-o-arrow-right-start-on-rectangle class="size-[20px]" />
+                                        </button>
+                                    </form>
+                                @endauth
                             @endisset
                         </div>
                     </header>

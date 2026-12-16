@@ -64,6 +64,7 @@
         method="POST"
         action="{{ route('pengirim.aspirations.store') }}"
         enctype="multipart/form-data"
+        novalidate
         x-data="{
             memo: @js(old('memo', '')),
             fileName: '',

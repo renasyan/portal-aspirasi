@@ -57,9 +57,52 @@
             @endif
 
             {{-- Form Card --}}
+            @php
+                $forgotValidationMessages = [
+                    'email_required' => __('auth.validation_email_required'),
+                    'email_invalid' => __('auth.validation_email_invalid'),
+                ];
+            @endphp
+
             <form
                 method="POST"
                 action="{{ route('password.email') }}"
+                novalidate
+                x-data="{
+                    messages: @js($forgotValidationMessages),
+                    email: @js((string) old('email', '')),
+                    touched: false,
+                    clientError: '',
+                    serverError: @js($errors->first('email') ?? ''),
+                    get emailError() {
+                        return this.clientError || this.serverError;
+                    },
+                    validateEmail() {
+                        const val = this.email.trim();
+                        if (!val) {
+                            this.clientError = this.messages.email_required;
+                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                            this.clientError = this.messages.email_invalid;
+                        } else {
+                            this.clientError = '';
+                        }
+                    },
+                    onEmailInput() {
+                        this.serverError = '';
+                        if (this.touched) {
+                            this.validateEmail();
+                        }
+                    },
+                    handleSubmit(event) {
+                        this.touched = true;
+                        this.validateEmail();
+                        if (this.clientError) {
+                            event.preventDefault();
+                            this.$refs.emailInput?.focus();
+                        }
+                    }
+                }"
+                x-on:submit="handleSubmit($event)"
                 class="w-full rounded-[16px] border border-slate-200/80 bg-white p-[20px] shadow-[0_10px_15px_rgba(15,23,42,0.07),0_2px_4px_rgba(15,23,42,0.03)]"
             >
                 @csrf
@@ -68,15 +111,25 @@
                     <label for="email" class="block text-[13px] font-bold leading-[19.5px] text-[#1e293b]">
                         {{ __('auth.email_label') }}
                     </label>
-                    <div class="mt-[6px] flex items-center rounded-[12px] border border-slate-200/90 bg-[#f8fafc]/70 focus-within:border-[#f97316] focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                    <div
+                        class="mt-[6px] flex items-center rounded-[12px] border transition"
+                        :class="emailError
+                            ? 'border-[#dc2626] bg-[#fff1f2]/40 focus-within:border-[#dc2626] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#dc2626]/20'
+                            : 'border-slate-200/90 bg-[#f8fafc]/70 focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20'"
+                    >
                         <span class="flex pl-[14px] text-[#94a3b8]">
                             <x-heroicon-o-envelope class="size-[20px]" />
                         </span>
                         <input
+                            x-ref="emailInput"
                             id="email"
                             type="email"
                             name="email"
-                            value="{{ old('email') }}"
+                            x-model="email"
+                            x-on:input="onEmailInput()"
+                            x-on:blur="touched = true; validateEmail()"
+                            :aria-invalid="emailError ? 'true' : 'false'"
+                            aria-describedby="forgot-email-error"
                             required
                             autofocus
                             autocomplete="email"
@@ -84,7 +137,19 @@
                             class="h-[50px] w-full border-0 bg-transparent pl-[12px] pr-[14px] text-[14px] font-semibold text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none focus:ring-0"
                         />
                     </div>
-                    <x-input-error :messages="$errors->get('email')" class="mt-[6px]" />
+                    <p
+                        id="forgot-email-error"
+                        x-show="emailError !== ''"
+                        x-cloak
+                        role="alert"
+                        class="mt-[6px] flex items-start gap-[6px] text-[12px] font-semibold leading-[16px] text-[#dc2626]"
+                    >
+                        <x-heroicon-o-exclamation-triangle class="mt-[1px] size-[14px] shrink-0 text-[#dc2626]" aria-hidden="true" />
+                        <span x-text="emailError"></span>
+                    </p>
+                    <noscript>
+                        <x-input-error :messages="$errors->get('email')" class="mt-[6px]" />
+                    </noscript>
                 </div>
 
                 <div class="mt-[24px] flex items-center justify-between">
