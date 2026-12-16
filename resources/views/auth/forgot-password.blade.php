@@ -1,5 +1,5 @@
 <x-auth-layout :title="__('auth.forgot_header_title')">
-    <div class="flex flex-1 flex-col justify-between">
+    <div class="flex flex-1 flex-col justify-between lg:mx-auto lg:w-full lg:max-w-[440px] lg:flex-initial">
         <div>
             {{-- Header --}}
             <header class="grid grid-cols-[44px_1fr_44px] items-center border-b border-slate-200/70 pb-[14px]">

@@ -19,7 +19,7 @@
         style="background-color: #f8fafc; background-image: radial-gradient(429px 236px at 50% 0%, rgba(254, 215, 170, 0.34) 0%, rgba(254, 225, 191, 0.22) 25%, rgba(255, 247, 237, 0.12) 55%, rgba(255, 247, 237, 0) 100%);"
     >
         <div class="flex min-h-screen w-full flex-col items-center">
-            <div class="flex min-h-screen w-full max-w-[390px] flex-col px-[20px] pb-[24px] pt-[16px]">
+            <div class="flex min-h-screen w-full max-w-[390px] flex-col px-[20px] pb-[24px] pt-[16px] lg:max-w-5xl lg:justify-center lg:px-8 lg:py-10">
                 {{ $slot }}
             </div>
         </div>

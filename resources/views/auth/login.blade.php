@@ -48,8 +48,8 @@
 @endphp
 
 <x-auth-layout :title="__('auth.header_title')">
-    {{-- Header --}}
-    <header class="grid w-full shrink-0 grid-cols-[44px_1fr_44px] items-center border-b border-slate-200/70 pb-[14px]">
+    {{-- Header (Mobile Only; Desktop uses split-screen left panel) --}}
+    <header class="grid w-full shrink-0 grid-cols-[44px_1fr_44px] items-center border-b border-slate-200/70 pb-[14px] lg:hidden">
         <div class="h-[44px] w-[44px]" aria-hidden="true"></div>
 
         <div class="flex flex-col items-center text-center">
@@ -72,59 +72,118 @@
         </div>
     </header>
 
-    {{-- Hero Section --}}
-    <section class="flex h-[380px] w-full shrink-0 flex-col items-center justify-center py-[40px]">
-        <div class="relative mb-[24px] h-[72px] w-[172px] shrink-0" aria-hidden="true">
-            {{-- Left avatar card --}}
-            <div class="absolute left-0 top-[2px] flex h-[58px] w-[58px] -rotate-3 items-start justify-center overflow-hidden rounded-[20px] border-2 border-white bg-[#dbeafe] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-                <img
-                    src="{{ asset('images/auth/avatar-left.svg') }}"
-                    width="48"
-                    height="48"
-                    alt=""
-                    class="block shrink-0"
-                />
+    {{-- Responsive Split-Screen Container (Mobile: vertical stack, Desktop lg+: 12-col split) --}}
+    <div class="flex w-full flex-1 flex-col lg:grid lg:flex-initial lg:grid-cols-12 lg:items-center lg:gap-12">
+        {{-- Left Column (Desktop): Branding Panel + Hero --}}
+        <section class="flex h-[380px] w-full shrink-0 flex-col items-center justify-center py-[40px] lg:col-span-6 lg:h-auto lg:items-start lg:justify-start lg:py-0">
+            {{-- Desktop Brand Badge --}}
+            <div class="mb-7 hidden items-center gap-3 lg:flex">
+                <div class="flex size-[44px] items-center justify-center rounded-[12px] border border-[#fed7aa] bg-[#fff7ed]" aria-hidden="true">
+                    <img
+                        src="{{ asset('images/auth/header-school-badge.svg') }}"
+                        width="22"
+                        height="22"
+                        alt=""
+                        class="block shrink-0"
+                    />
+                </div>
+                <div>
+                    <p class="text-[15px] font-extrabold leading-[19px] tracking-[-0.35px] text-[#020617]">
+                        Portal Aspirasi
+                    </p>
+                    <p class="text-[12px] font-medium leading-[16px] text-[#64748b]">
+                        {{ __('auth.school_name') }}
+                    </p>
+                </div>
             </div>
 
-            {{-- Right avatar card --}}
-            <div class="absolute right-0 top-[2px] flex h-[58px] w-[58px] rotate-3 items-start justify-center overflow-hidden rounded-[20px] border-2 border-white bg-[#ccfbf1] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-                <img
-                    src="{{ asset('images/auth/avatar-right.svg') }}"
-                    width="48"
-                    height="48"
-                    alt=""
-                    class="block shrink-0"
-                />
+            <div class="relative mb-[24px] h-[72px] w-[172px] shrink-0" aria-hidden="true">
+                {{-- Left avatar card --}}
+                <div class="absolute left-0 top-[2px] flex h-[58px] w-[58px] -rotate-3 items-start justify-center overflow-hidden rounded-[20px] border-2 border-white bg-[#dbeafe] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+                    <img
+                        src="{{ asset('images/auth/avatar-left.svg') }}"
+                        width="48"
+                        height="48"
+                        alt=""
+                        class="block shrink-0"
+                    />
+                </div>
+
+                {{-- Right avatar card --}}
+                <div class="absolute right-0 top-[2px] flex h-[58px] w-[58px] rotate-3 items-start justify-center overflow-hidden rounded-[20px] border-2 border-white bg-[#ccfbf1] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+                    <img
+                        src="{{ asset('images/auth/avatar-right.svg') }}"
+                        width="48"
+                        height="48"
+                        alt=""
+                        class="block shrink-0"
+                    />
+                </div>
+
+                {{-- Center avatar card --}}
+                <div class="absolute left-[50px] top-0 z-10 flex h-[72px] w-[72px] items-start justify-center overflow-hidden rounded-[24px] border-2 border-white bg-[#ffedd5] shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]">
+                    <img
+                        src="{{ asset('images/auth/avatar-center.svg') }}"
+                        width="56"
+                        height="56"
+                        alt=""
+                        class="block shrink-0"
+                    />
+                </div>
             </div>
 
-            {{-- Center avatar card --}}
-            <div class="absolute left-[50px] top-0 z-10 flex h-[72px] w-[72px] items-start justify-center overflow-hidden rounded-[24px] border-2 border-white bg-[#ffedd5] shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]">
-                <img
-                    src="{{ asset('images/auth/avatar-center.svg') }}"
-                    width="56"
-                    height="56"
-                    alt=""
-                    class="block shrink-0"
-                />
+            <h1 class="text-center text-[26px] font-extrabold leading-[30.68px] tracking-[-0.65px] text-[#020617] lg:text-left lg:text-[36px] lg:leading-[42px]">
+                {{ __('auth.hero_title_prefix') }}
+                <span class="ml-0.5 inline-block -rotate-2 align-baseline font-display text-[36px] font-bold leading-[42.48px] tracking-[-0.65px] text-[#c2410c] lg:text-[46px] lg:leading-[50px]">
+                    {{ __('auth.hero_title_accent') }}
+                </span>
+            </h1>
+
+            <p class="mt-[8px] max-w-[295px] text-center text-[13.5px] font-medium leading-[21.938px] text-[#475569] lg:mt-3 lg:max-w-[420px] lg:text-left lg:text-[15px] lg:leading-[24px]">
+                {{ __('auth.hero_subtitle') }}
+            </p>
+
+            {{-- Desktop SLA & Transparency Points --}}
+            <div class="mt-8 hidden w-full max-w-[420px] space-y-3 lg:block">
+                <div class="flex items-start gap-3 rounded-[14px] border border-[#99f6e4] bg-[#f0fdfa] p-3.5">
+                    <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[10px] border border-[#99f6e4] bg-white text-[#0f766e]">
+                        <x-heroicon-o-clock class="size-[17px]" />
+                    </span>
+                    <div>
+                        <p class="text-[13px] font-bold text-[#115e59]">Target respon 3×24 jam kerja</p>
+                        <p class="mt-0.5 text-[12px] font-medium leading-[18px] text-[#134e4a]">
+                            Aspirasi ditinjau oleh Unit Penanggung Jawab dan divalidasi langsung oleh Kepala Sekolah.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-3 rounded-[14px] border border-slate-200/80 bg-white/85 p-3.5">
+                    <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[10px] border border-[#fed7aa] bg-[#fff7ed] text-[#c2410c]">
+                        <x-heroicon-o-document-check class="size-[17px]" />
+                    </span>
+                    <div>
+                        <p class="text-[13px] font-bold text-[#020617]">Transparan dengan bukti selesai</p>
+                        <p class="mt-0.5 text-[12px] font-medium leading-[18px] text-[#475569]">
+                            Setiap aspirasi mendapat kode tiket dan riwayat tindak lanjut yang bisa dipantau kapan saja.
+                        </p>
+                    </div>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <h1 class="text-center text-[26px] font-extrabold leading-[30.68px] tracking-[-0.65px] text-[#020617]">
-            {{ __('auth.hero_title_prefix') }}
-            <span class="ml-0.5 inline-block -rotate-2 align-baseline font-display text-[36px] font-bold leading-[42.48px] tracking-[-0.65px] text-[#c2410c]">
-                {{ __('auth.hero_title_accent') }}
-            </span>
-        </h1>
+        {{-- Right Column (Desktop): Form Card + Footer --}}
+        <main class="flex w-full flex-1 flex-col justify-between lg:col-span-6 lg:mx-auto lg:w-full lg:max-w-[420px] lg:flex-initial">
+            <div class="w-full rounded-[16px] border border-slate-200/80 bg-white p-[20px] shadow-[0_10px_15px_rgba(15,23,42,0.07),0_2px_4px_rgba(15,23,42,0.03)] lg:rounded-[20px] lg:p-7">
+                <div class="mb-5 hidden lg:block">
+                    <h2 class="text-[20px] font-extrabold leading-[26px] tracking-[-0.4px] text-[#020617]">
+                        {{ __('auth.header_title') }}
+                    </h2>
+                    <p class="mt-1 text-[13px] font-medium text-[#64748b]">
+                        Pilih peran dan masukkan identitas akun Anda.
+                    </p>
+                </div>
 
-        <p class="mt-[8px] max-w-[295px] text-center text-[13.5px] font-medium leading-[21.938px] text-[#475569]">
-            {{ __('auth.hero_subtitle') }}
-        </p>
-    </section>
-
-    {{-- Form Card + Footer --}}
-    <main class="flex w-full flex-1 flex-col justify-between">
-        <div class="w-full rounded-[16px] border border-slate-200/80 bg-white p-[20px] shadow-[0_10px_15px_rgba(15,23,42,0.07),0_2px_4px_rgba(15,23,42,0.03)]">
-            <x-auth-session-status class="mb-4 text-[13px] font-medium text-emerald-700" :status="session('status')" />
+                <x-auth-session-status class="mb-4 text-[13px] font-medium text-emerald-700" :status="session('status')" />
 
             <form
                 method="POST"
@@ -327,4 +386,5 @@
             </p>
         </footer>
     </main>
+    </div>
 </x-auth-layout>
