@@ -31,13 +31,13 @@
 <x-admin-layout :title="__('admin.queue_title')" active-nav="antrean">
     <section class="space-y-[20px]">
         {{-- Header --}}
-        <div class="flex flex-col gap-[14px] sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex flex-col gap-[14px] sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <h1 class="flex flex-wrap items-baseline gap-[8px]">
-                    <span class="text-[28px] font-extrabold leading-[35px] tracking-[-0.7px] text-[#020617]">
+                    <span class="text-[28px] font-extrabold leading-[32px] tracking-[-0.7px] text-[#020617]">
                         {{ __('admin.queue_heading_prefix') }}
                     </span>
-                    <span class="-rotate-1 font-display text-[34px] font-bold leading-[42px] text-[#c2410c]">
+                    <span class="-rotate-1 font-display text-[34px] font-bold leading-[34px] text-[#c2410c]">
                         {{ __('admin.queue_heading_accent') }}
                     </span>
                 </h1>
@@ -54,7 +54,7 @@
                     'q' => $filters['q'] !== '' ? $filters['q'] : null,
                     'sla' => $filters['sla'] ? null : 'attention',
                 ])) }}"
-                class="inline-flex h-[42px] shrink-0 items-center justify-center rounded-[12px] border px-[16px] text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 {{ $filters['sla'] ? 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]' : 'border-slate-200/90 bg-white text-[#1e293b] hover:bg-slate-50' }}"
+                class="inline-flex h-[42px] shrink-0 items-center justify-center rounded-[12px] border px-[16px] text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 {{ $filters['sla'] ? 'border-[#fecdd3] bg-[#fff1f2] text-[#be123c]' : 'border-slate-200 bg-white text-[#1e293b] hover:border-slate-300 hover:bg-slate-50' }}"
             >
                 {{ __('admin.queue_focus_sla', ['count' => $slaAttentionCount]) }}
             </a>
@@ -186,9 +186,9 @@
                                     $submitterRole = $roleLabels[$aspiration->user?->primaryRole()?->value ?? ''] ?? '';
                                 @endphp
                                 <tr class="transition hover:bg-slate-50/70">
-                                    <td class="max-w-[320px] px-[16px] py-[14px] align-top">
+                                    <td class="max-w-[380px] px-[16px] py-[14px] align-top">
                                         <div class="flex items-center gap-[8px]">
-                                            <span class="text-[12px] font-extrabold text-[#0f172a]">
+                                            <span class="font-mono text-[12px] font-extrabold text-[#0f172a]">
                                                 #{{ $aspiration->ticket_code }}
                                             </span>
                                             <span class="text-[11px] font-medium text-[#64748b]">
@@ -196,7 +196,9 @@
                                             </span>
                                         </div>
                                         <p class="mt-[4px] line-clamp-2 text-[13px] font-bold leading-[19px] text-[#020617]">
-                                            {{ Str::limit($aspiration->memo, 95) }}
+                                            <a href="{{ $detailUrl }}" class="hover:text-[#c2410c]">
+                                                {{ Str::limit($aspiration->memo, 110) }}
+                                            </a>
                                         </p>
                                         <p class="mt-[2px] text-[12px] font-medium text-[#64748b]">
                                             {{ $aspiration->user?->name }}@if ($submitterRole !== '') ({{ $submitterRole }})@endif
@@ -254,7 +256,7 @@
                                     <td class="px-[16px] py-[14px] text-right align-top">
                                         <a
                                             href="{{ $detailUrl }}"
-                                            class="inline-flex h-[34px] items-center justify-center rounded-[8px] border border-slate-200/90 bg-white px-[12px] text-[12px] font-bold text-[#0f172a] transition hover:bg-slate-50"
+                                            class="inline-flex h-[34px] items-center justify-center whitespace-nowrap rounded-[8px] border border-slate-200 bg-white px-[12px] text-[12px] font-bold text-[#0f172a] transition hover:border-slate-300 hover:bg-slate-50"
                                         >
                                             {{ __('admin.home_open_detail') }}
                                         </a>
