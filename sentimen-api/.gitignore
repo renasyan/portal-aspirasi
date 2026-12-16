@@ -1,0 +1,8 @@
+# Bobot model terlalu besar untuk GitHub (> 100 MB); dibagikan terpisah.
+model_sentimen/model.safetensors
+model_sentimen/training_args.bin
+
+# Lingkungan Python lokal
+.venv/
+__pycache__/
+*.pyc
