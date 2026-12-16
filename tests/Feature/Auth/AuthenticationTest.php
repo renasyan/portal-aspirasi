@@ -19,6 +19,10 @@ it('menampilkan halaman login dengan input username berbahasa Indonesia', functi
         ->assertSee(__('auth.password_label'))
         ->assertSee(__('auth.forgot_password'))
         ->assertSee(__('auth.login_button'))
+        ->assertSee('novalidate', false)
+        ->assertSee('x-show="!showPassword"', false)
+        ->assertSee('x-show="showPassword"', false)
+        ->assertSee('role="alert"', false)
         ->assertSee('images/auth/header-school-badge.svg', false)
         ->assertDontSee('figma.com/api/mcp/asset', false);
 });

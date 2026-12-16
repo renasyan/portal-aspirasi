@@ -185,15 +185,36 @@
 
                 <x-auth-session-status class="mb-4 text-[13px] font-medium text-emerald-700" :status="session('status')" />
 
+            @php
+                $validationMessages = [
+                    'nisn_required' => __('auth.validation_nisn_required'),
+                    'nisn_numeric' => __('auth.validation_nisn_numeric'),
+                    'nisn_length' => __('auth.validation_nisn_length'),
+                    'nip_required' => __('auth.validation_nip_required'),
+                    'nip_numeric' => __('auth.validation_nip_numeric'),
+                    'petugas_required' => __('auth.validation_petugas_required'),
+                    'password_required' => __('auth.validation_password_required'),
+                ];
+            @endphp
+
             <form
                 method="POST"
                 action="{{ route('login') }}"
+                novalidate
                 x-data="{
                     roles: @js($roleConfig),
+                    messages: @js($validationMessages),
                     accountType: @js($initialRole),
                     roleMenuOpen: false,
                     identifier: @js((string) $initialIdentifier),
+                    password: '',
                     showPassword: false,
+                    touched: { identifier: false, password: false },
+                    clientErrors: { identifier: '', password: '' },
+                    serverErrors: {
+                        username: @js($errors->first('username') ?? ''),
+                        password: @js($errors->first('password') ?? ''),
+                    },
                     get activeRole() {
                         return this.roles[this.accountType] ?? this.roles.siswa;
                     },
@@ -204,11 +225,75 @@
                         }
                         return this.activeRole.prefix + clean;
                     },
+                    get identifierError() {
+                        return this.clientErrors.identifier || this.serverErrors.username;
+                    },
+                    get passwordError() {
+                        return this.clientErrors.password || this.serverErrors.password;
+                    },
+                    validateIdentifier() {
+                        const val = this.identifier.trim();
+                        if (this.accountType === 'siswa' || this.accountType === 'ortu') {
+                            if (!val) {
+                                this.clientErrors.identifier = this.messages.nisn_required;
+                            } else if (!/^\d+$/.test(val)) {
+                                this.clientErrors.identifier = this.messages.nisn_numeric;
+                            } else if (val.length !== 10) {
+                                this.clientErrors.identifier = this.messages.nisn_length;
+                            } else {
+                                this.clientErrors.identifier = '';
+                            }
+                        } else if (this.accountType === 'guru') {
+                            if (!val) {
+                                this.clientErrors.identifier = this.messages.nip_required;
+                            } else if (!/^\d+$/.test(val)) {
+                                this.clientErrors.identifier = this.messages.nip_numeric;
+                            } else {
+                                this.clientErrors.identifier = '';
+                            }
+                        } else {
+                            this.clientErrors.identifier = val ? '' : this.messages.petugas_required;
+                        }
+                    },
+                    validatePassword() {
+                        this.clientErrors.password = this.password.length > 0 ? '' : this.messages.password_required;
+                    },
+                    onIdentifierInput() {
+                        this.serverErrors.username = '';
+                        if (this.touched.identifier) {
+                            this.validateIdentifier();
+                        }
+                    },
+                    onPasswordInput() {
+                        this.serverErrors.password = '';
+                        if (this.touched.password) {
+                            this.validatePassword();
+                        }
+                    },
                     selectRole(key) {
                         this.accountType = key;
                         this.roleMenuOpen = false;
+                        this.serverErrors.username = '';
+                        if (this.touched.identifier) {
+                            this.validateIdentifier();
+                        }
+                    },
+                    handleSubmit(event) {
+                        this.touched.identifier = true;
+                        this.touched.password = true;
+                        this.validateIdentifier();
+                        this.validatePassword();
+                        if (this.clientErrors.identifier || this.clientErrors.password) {
+                            event.preventDefault();
+                            if (this.clientErrors.identifier) {
+                                this.$refs.identifierInput?.focus();
+                            } else if (this.clientErrors.password) {
+                                this.$refs.passwordInput?.focus();
+                            }
+                        }
                     }
                 }"
+                x-on:submit="handleSubmit($event)"
             >
                 @csrf
                 <input type="hidden" name="account_type" :value="accountType" />
@@ -268,7 +353,12 @@
                         </div>
 
                         {{-- Prefix + Identifier input --}}
-                        <div class="flex h-[50px] items-center overflow-hidden rounded-[12px] border border-slate-200/90 bg-slate-50/70 transition focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                        <div
+                            class="flex h-[50px] items-center overflow-hidden rounded-[12px] border transition"
+                            :class="identifierError
+                                ? 'border-[#dc2626] bg-[#fff1f2]/40 focus-within:border-[#dc2626] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#dc2626]/20'
+                                : 'border-slate-200/90 bg-slate-50/70 focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20'"
+                        >
                             <template x-if="activeRole.prefix !== ''">
                                 <div class="flex shrink-0 items-center">
                                     <span
@@ -280,12 +370,17 @@
                             </template>
 
                             <input
+                                x-ref="identifierInput"
                                 id="identifier"
                                 name="identifier"
                                 type="text"
                                 x-model="identifier"
+                                x-on:input="onIdentifierInput()"
+                                x-on:blur="touched.identifier = true; validateIdentifier()"
                                 :placeholder="activeRole.placeholder"
                                 :inputmode="activeRole.inputmode"
+                                :aria-invalid="identifierError ? 'true' : 'false'"
+                                aria-describedby="identifier-error"
                                 required
                                 autocomplete="username"
                                 class="h-full w-full min-w-0 border-0 bg-transparent px-[10px] text-[14px] font-semibold text-[#0f172a] placeholder:font-semibold placeholder:text-[#94a3b8] focus:outline-none focus:ring-0"
@@ -293,13 +388,19 @@
                         </div>
                     </div>
 
-                    @if ($errors->has('username'))
-                        <ul class="mt-[6px] space-y-1 text-[12px] font-medium text-red-600">
-                            @foreach ($errors->get('username') as $message)
-                                <li>{{ $message }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
+                    <p
+                        id="identifier-error"
+                        x-show="identifierError !== ''"
+                        x-cloak
+                        role="alert"
+                        class="mt-[6px] flex items-start gap-[6px] text-[12px] font-semibold leading-[16px] text-[#dc2626]"
+                    >
+                        <x-heroicon-o-exclamation-triangle class="mt-[1px] size-[14px] shrink-0 text-[#dc2626]" aria-hidden="true" />
+                        <span x-text="identifierError"></span>
+                    </p>
+                    <noscript>
+                        <x-input-error :messages="$errors->get('username')" class="mt-[6px]" />
+                    </noscript>
                 </div>
 
                 {{-- Kata sandi --}}
@@ -308,7 +409,12 @@
                         {{ __('auth.password_label') }}
                     </label>
 
-                    <div class="mt-[6px] flex h-[50px] items-center rounded-[12px] border border-slate-200/90 bg-slate-50/70 transition focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                    <div
+                        class="mt-[6px] flex h-[50px] items-center rounded-[12px] border transition"
+                        :class="passwordError
+                            ? 'border-[#dc2626] bg-[#fff1f2]/40 focus-within:border-[#dc2626] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#dc2626]/20'
+                            : 'border-slate-200/90 bg-slate-50/70 focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20'"
+                    >
                         <div class="flex shrink-0 items-center pl-[14px]" aria-hidden="true">
                             <img
                                 src="{{ asset('images/auth/lock-icon.svg') }}"
@@ -320,9 +426,15 @@
                         </div>
 
                         <input
+                            x-ref="passwordInput"
                             id="password"
                             name="password"
+                            x-model="password"
+                            x-on:input="onPasswordInput()"
+                            x-on:blur="touched.password = true; validatePassword()"
                             :type="showPassword ? 'text' : 'password'"
+                            :aria-invalid="passwordError ? 'true' : 'false'"
+                            aria-describedby="password-error"
                             placeholder="{{ __('auth.placeholder_password') }}"
                             required
                             autocomplete="current-password"
@@ -334,26 +446,26 @@
                             x-on:click="showPassword = !showPassword"
                             :aria-label="showPassword ? '{{ __('auth.toggle_password_hide') }}' : '{{ __('auth.toggle_password_show') }}'"
                             :aria-pressed="showPassword.toString()"
-                            class="mr-[4px] flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[8px] transition hover:bg-slate-200/50 focus:outline-none focus:ring-2 focus:ring-[#f97316]/30"
+                            class="mr-[4px] flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[8px] text-[#64748b] transition hover:bg-slate-200/50 hover:text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-[#f97316]/30"
                         >
-                            <img
-                                src="{{ asset('images/auth/eye-icon.svg') }}"
-                                width="20"
-                                height="20"
-                                alt=""
-                                class="block shrink-0 transition-opacity"
-                                :class="showPassword ? 'opacity-100' : 'opacity-75'"
-                            />
+                            <x-heroicon-o-eye x-show="!showPassword" class="size-[20px]" aria-hidden="true" />
+                            <x-heroicon-o-eye-slash x-show="showPassword" x-cloak class="size-[20px]" aria-hidden="true" />
                         </button>
                     </div>
 
-                    @if ($errors->has('password'))
-                        <ul class="mt-[6px] space-y-1 text-[12px] font-medium text-red-600">
-                            @foreach ($errors->get('password') as $message)
-                                <li>{{ $message }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
+                    <p
+                        id="password-error"
+                        x-show="passwordError !== ''"
+                        x-cloak
+                        role="alert"
+                        class="mt-[6px] flex items-start gap-[6px] text-[12px] font-semibold leading-[16px] text-[#dc2626]"
+                    >
+                        <x-heroicon-o-exclamation-triangle class="mt-[1px] size-[14px] shrink-0 text-[#dc2626]" aria-hidden="true" />
+                        <span x-text="passwordError"></span>
+                    </p>
+                    <noscript>
+                        <x-input-error :messages="$errors->get('password')" class="mt-[6px]" />
+                    </noscript>
                 </div>
 
                 {{-- Action Row --}}
