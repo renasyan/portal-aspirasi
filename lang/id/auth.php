@@ -64,4 +64,19 @@ return [
 
     'submitter_home_title' => 'Aspirasi Saya',
     'admin_home_title' => 'Beranda Admin',
+
+    // Validasi instan form autentikasi
+    'validation_nisn_required' => 'NISN wajib diisi.',
+    'validation_nisn_numeric' => 'NISN hanya boleh berisi angka.',
+    'validation_nisn_length' => 'NISN harus terdiri dari 10 digit angka.',
+    'validation_nip_required' => 'NIP wajib diisi.',
+    'validation_nip_numeric' => 'NIP hanya boleh berisi angka.',
+    'validation_petugas_required' => 'Username petugas wajib diisi.',
+    'validation_password_required' => 'Kata sandi wajib diisi.',
+    'validation_password_min' => 'Kata sandi minimal 8 karakter.',
+    'validation_password_number' => 'Kata sandi harus mengandung minimal 1 angka.',
+    'validation_password_confirm_required' => 'Konfirmasi kata sandi wajib diisi.',
+    'validation_password_confirm_mismatch' => 'Konfirmasi kata sandi tidak cocok.',
+    'validation_email_required' => 'Alamat email wajib diisi.',
+    'validation_email_invalid' => 'Format alamat email tidak valid.',
 ];

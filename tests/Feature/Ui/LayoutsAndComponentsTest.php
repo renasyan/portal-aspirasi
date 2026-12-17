@@ -27,6 +27,8 @@ it('merender layout pengirim mobile dengan identitas pengguna dan bottom nav 3 m
         ->assertSee(__('portal.nav_home'))
         ->assertSee(__('portal.nav_add'))
         ->assertSee(__('portal.nav_history'))
+        ->assertSee(__('portal.logout'))
+        ->assertSee(route('logout'), false)
         ->assertSee('aria-current="page"', false)
         ->assertSee('<svg', false)
         ->assertDontSee('figma.com/api/mcp/asset', false);

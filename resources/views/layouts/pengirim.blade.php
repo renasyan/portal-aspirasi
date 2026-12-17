@@ -18,14 +18,142 @@
         class="min-h-screen font-sans text-[#0f172a] antialiased"
         style="background-color: #f8fafc; background-image: radial-gradient(429px 236px at 50% 0%, rgba(254, 215, 170, 0.24) 0%, rgba(254, 226, 192, 0.18) 25%, rgba(255, 247, 237, 0.12) 50%, rgba(255, 247, 237, 0) 100%);"
     >
+        @php
+            $navItems = $navigationItems();
+            $createNavItem = collect($navItems)->firstWhere('key', 'create');
+            $desktopPrimaryNavItems = collect($navItems)->reject(fn (array $item): bool => $item['key'] === 'create');
+            $authUser = auth()->user();
+            $userInitials = $authUser
+                ? collect(explode(' ', trim($authUser->name)))
+                    ->filter()
+                    ->take(2)
+                    ->map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)))
+                    ->implode('')
+                : '';
+            $historyRouteHref = \Illuminate\Support\Facades\Route::has('pengirim.history.index')
+                ? route('pengirim.history.index')
+                : '#';
+            $homeRouteHref = \Illuminate\Support\Facades\Route::has('pengirim.home')
+                ? route('pengirim.home')
+                : '#';
+        @endphp
+
         <div class="flex min-h-screen w-full flex-col items-center">
-            <div class="flex min-h-screen w-full max-w-[390px] flex-col px-[20px] pb-[112px] pt-[16px]">
+            {{-- Desktop Top Navbar (lg+) --}}
+            <nav
+                aria-label="{{ __('portal.aria_bottom_nav') }}"
+                class="sticky top-0 z-30 hidden w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md lg:block"
+            >
+                <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-6">
+                    <div class="flex min-w-0 items-center gap-8">
+                        <a
+                            href="{{ $homeRouteHref }}"
+                            class="flex shrink-0 items-center gap-3 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                        >
+                            <span class="flex size-10 items-center justify-center rounded-[12px] border border-[#fed7aa] bg-[#fff7ed]">
+                                <img
+                                    src="{{ asset('images/auth/header-school-badge.svg') }}"
+                                    width="20"
+                                    height="20"
+                                    alt=""
+                                    class="block shrink-0"
+                                />
+                            </span>
+                            <span class="flex flex-col">
+                                <span class="text-[15px] font-extrabold leading-[18px] tracking-[-0.35px] text-[#020617]">
+                                    Portal Aspirasi
+                                </span>
+                                <span class="mt-[1px] text-[11.5px] font-medium leading-[15px] text-[#64748b]">
+                                    {{ __('portal.school_name') }}
+                                </span>
+                            </span>
+                        </a>
+
+                        <div class="flex items-center gap-1.5">
+                            @foreach ($desktopPrimaryNavItems as $item)
+                                <a
+                                    href="{{ $item['href'] }}"
+                                    @if ($item['active']) aria-current="page" @endif
+                                    @if (! $item['available']) aria-disabled="true" @endif
+                                    class="inline-flex h-10 items-center gap-2 rounded-[10px] px-3.5 text-[13.5px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 {{ $item['active'] ? 'border border-[#fed7aa] bg-[#fff7ed] font-bold text-[#9a3412]' : 'font-semibold text-[#475569] hover:bg-slate-100/80 hover:text-[#020617]' }}"
+                                >
+                                    @if ($item['key'] === 'home')
+                                        <x-heroicon-o-home class="size-[17px]" />
+                                    @else
+                                        <x-heroicon-o-document-text class="size-[17px]" />
+                                    @endif
+                                    <span>{{ $item['label'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="flex shrink-0 items-center gap-2.5">
+                        @if ($createNavItem)
+                            <a
+                                href="{{ $createNavItem['href'] }}"
+                                aria-label="{{ $createNavItem['aria_label'] }}"
+                                @if ($createNavItem['active']) aria-current="page" @endif
+                                class="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-[#f97316] px-4 text-[13px] font-bold text-[#0f172a] shadow-[0_6px_14px_-4px_rgba(249,115,22,0.42)] transition hover:bg-[#ea580c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] focus-visible:ring-offset-2"
+                            >
+                                <x-heroicon-o-plus class="size-[17px] stroke-[2.4]" />
+                                <span>{{ __('portal.form_title') }}</span>
+                            </a>
+                        @endif
+
+                        <a
+                            href="{{ $historyRouteHref }}"
+                            aria-label="{{ __('portal.aria_search_history') }}"
+                            class="inline-flex size-10 items-center justify-center rounded-[11px] border border-slate-200/90 bg-white text-[#0f172a] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                        >
+                            <x-heroicon-o-magnifying-glass class="size-[18px]" />
+                        </a>
+
+                        <button
+                            type="button"
+                            aria-label="{{ __('portal.aria_notifications') }}"
+                            class="relative inline-flex size-10 items-center justify-center rounded-[11px] border border-slate-200/90 bg-white text-[#0f172a] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                        >
+                            <x-heroicon-o-bell class="size-[18px]" />
+                        </button>
+
+                        @auth
+                            <div
+                                class="ml-1 flex max-w-[250px] items-center gap-2.5 rounded-[12px] border border-slate-200/90 bg-slate-50/90 py-1 pl-1.5 pr-3"
+                                title="{{ $submitterIdentity($authUser) }}"
+                            >
+                                <span class="flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-[#fed7aa] bg-[#fff7ed] text-[11px] font-extrabold text-[#9a3412]">
+                                    {{ $userInitials }}
+                                </span>
+                                <span class="truncate text-[12px] font-semibold text-[#334155]">
+                                    {{ $submitterIdentity($authUser) }}
+                                </span>
+                            </div>
+
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    aria-label="{{ __('portal.logout') }}"
+                                    title="{{ __('portal.logout') }}"
+                                    class="inline-flex h-10 items-center gap-1.5 rounded-[11px] border border-slate-200/90 bg-white px-3 text-[12.5px] font-bold text-[#334155] transition hover:border-rose-200 hover:bg-rose-50 hover:text-[#be123c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                                >
+                                    <x-heroicon-o-arrow-right-start-on-rectangle class="size-[17px]" />
+                                    <span>{{ __('portal.logout') }}</span>
+                                </button>
+                            </form>
+                        @endauth
+                    </div>
+                </div>
+            </nav>
+
+            <div class="flex min-h-screen w-full max-w-[390px] flex-col px-[20px] pb-[112px] pt-[16px] lg:min-h-[calc(100vh-4rem)] lg:max-w-6xl lg:px-6 lg:pb-12 lg:pt-8">
                 @isset($header)
-                    <header class="pb-[12px] pt-[4px]">
+                    <header class="pb-[12px] pt-[4px] lg:pb-6 lg:pt-0">
                         {{ $header }}
                     </header>
                 @else
-                    <header class="flex h-[64px] items-center justify-between gap-[12px] pb-[12px] pt-[4px]">
+                    <header class="flex h-[64px] items-center justify-between gap-[12px] pb-[12px] pt-[4px] lg:hidden">
                         <div class="min-w-0 flex-1">
                             <h1 class="flex items-center gap-[6px]">
                                 <span class="text-[22px] font-extrabold leading-[22px] tracking-[-0.55px] text-[#020617]">
@@ -47,7 +175,7 @@
                                 {{ $headerActions }}
                             @else
                                 <a
-                                    href="{{ \Illuminate\Support\Facades\Route::has('pengirim.history.index') ? route('pengirim.history.index') : '#' }}"
+                                    href="{{ $historyRouteHref }}"
                                     aria-label="{{ __('portal.aria_search_history') }}"
                                     class="inline-flex size-[44px] items-center justify-center rounded-[12px] border border-slate-200/90 bg-white text-[#0f172a] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
                                 >
@@ -61,6 +189,20 @@
                                 >
                                     <x-heroicon-o-bell class="size-[20px]" />
                                 </button>
+
+                                @auth
+                                    <form method="POST" action="{{ route('logout') }}">
+                                        @csrf
+                                        <button
+                                            type="submit"
+                                            aria-label="{{ __('portal.logout') }}"
+                                            title="{{ __('portal.logout') }}"
+                                            class="inline-flex size-[44px] items-center justify-center rounded-[12px] border border-slate-200/90 bg-white text-[#334155] transition hover:border-rose-200 hover:bg-rose-50 hover:text-[#be123c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                                        >
+                                            <x-heroicon-o-arrow-right-start-on-rectangle class="size-[20px]" />
+                                        </button>
+                                    </form>
+                                @endauth
                             @endisset
                         </div>
                     </header>
@@ -73,10 +215,10 @@
 
             <nav
                 aria-label="{{ __('portal.aria_bottom_nav') }}"
-                class="fixed bottom-0 left-1/2 z-30 h-[73px] w-full max-w-[390px] -translate-x-1/2 border-t border-slate-200/90 bg-white/95 px-[16px] pb-[12px] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-[12px]"
+                class="fixed bottom-0 left-1/2 z-30 h-[73px] w-full max-w-[390px] -translate-x-1/2 border-t border-slate-200/90 bg-white/95 px-[16px] pb-[12px] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-[12px] lg:hidden"
             >
                 <div class="grid h-[60px] grid-cols-3">
-                    @foreach ($navigationItems() as $item)
+                    @foreach ($navItems as $item)
                         @if ($item['key'] === 'create')
                             <a
                                 href="{{ $item['href'] }}"
