@@ -304,11 +304,12 @@
                         </div>
 
                         <div class="grid gap-[8px] sm:grid-cols-3">
+                            {{-- Enum tidak boleh menjadi kunci array PHP, jadi pakai daftar pasangan [prioritas, keterangan]. --}}
                             @foreach ([
-                                Priority::Tinggi => 'Mengganggu KBM langsung ('.$slaDays['tinggi'].' hari kerja)',
-                                Priority::Sedang => 'Perlu tindak lanjut terjadwal ('.$slaDays['sedang'].' hari kerja)',
-                                Priority::Rendah => 'Usulan perbaikan berkala ('.$slaDays['rendah'].' hari kerja)',
-                            ] as $priorityCase => $priorityDesc)
+                                [Priority::Tinggi, 'Mengganggu KBM langsung ('.$slaDays['tinggi'].' hari kerja)'],
+                                [Priority::Sedang, 'Perlu tindak lanjut terjadwal ('.$slaDays['sedang'].' hari kerja)'],
+                                [Priority::Rendah, 'Usulan perbaikan berkala ('.$slaDays['rendah'].' hari kerja)'],
+                            ] as [$priorityCase, $priorityDesc])
                                 @php $checked = ($aspiration->priority ?? $aspiration->priority_suggested) === $priorityCase; @endphp
                                 <label class="flex cursor-pointer flex-col rounded-[12px] border border-slate-200 p-[12px] transition has-[:checked]:border-[#fb923c] has-[:checked]:bg-[#fff7ed]">
                                     <span class="flex items-center gap-[8px]">
