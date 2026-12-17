@@ -27,7 +27,9 @@ final class Kpi13ResolvedWithEvidence extends KpiQuery
      */
     public function get(KpiFilter $filter): array
     {
-        $resolved = fn () => $filter->query()->where('status', AspirationStatus::Resolved->value);
+        $resolved = fn () => $filter->query()
+            ->where('status', AspirationStatus::Resolved->value)
+            ->where('is_appreciation', false);
 
         $total = $resolved()->count();
         $withEvidence = $resolved()->whereHas('resolutionAttachments')->count();

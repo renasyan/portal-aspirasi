@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Priority;
+use App\Enums\Sentiment;
 use App\Models\Aspiration;
 use App\Models\Category;
 use App\Models\User;
@@ -106,6 +107,35 @@ it('mendukung filter status, kategori, prioritas, fokus SLA, dan pencarian porta
         ->assertDontSee($other->ticket_code);
 
     Carbon::setTestNow();
+});
+
+it('memisahkan tab Keluhan & Saran dan tab Apresiasi di antrean admin', function (): void {
+    $pj = User::factory()->pj()->create();
+    $category = Category::factory()->create();
+
+    $keluhan = Aspiration::factory()->pending()->create([
+        'category_id' => $category->id,
+        'sentiment' => Sentiment::Negatif,
+        'memo' => 'AC kelas XII RPL 1 mati saat jam pelajaran.',
+    ]);
+
+    $apresiasi = Aspiration::factory()->pending()->create([
+        'category_id' => $category->id,
+        'sentiment' => Sentiment::Positif,
+        'memo' => 'Terima kasih perpustakaan sekolah makin nyaman.',
+    ]);
+
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['type' => 'keluhan']))
+        ->assertOk()
+        ->assertSee($keluhan->ticket_code)
+        ->assertDontSee($apresiasi->ticket_code);
+
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['type' => 'apresiasi']))
+        ->assertOk()
+        ->assertSee($apresiasi->ticket_code)
+        ->assertDontSee($keluhan->ticket_code);
 });
 
 it('menolak akses antrean admin untuk pengirim', function (): void {

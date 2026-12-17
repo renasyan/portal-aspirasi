@@ -100,9 +100,10 @@ class DashboardController extends Controller
             'positif' => $activeAspirations->filter(fn (Aspiration $a): bool => $a->effectiveSentiment() === Sentiment::Positif)->count(),
         ];
 
-        // Service health: SLA compliance on resolved aspirations
+        // Service health: SLA compliance on resolved aspirations (excluding pure appreciation per D-18)
         $resolvedAspirations = Aspiration::query()
             ->where('status', AspirationStatus::Resolved->value)
+            ->where('is_appreciation', false)
             ->get(['id', 'sla_due_at', 'resolved_at']);
 
         $resolvedTotal = $resolvedAspirations->count();

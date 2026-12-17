@@ -24,6 +24,7 @@ Status: **SELARAS** = SOP dan PRD sama, tidak perlu keputusan · **USULAN** = de
 | D-15 | KPI untuk pengirim | Bab 3 Tabel 3.1: pengirim tidak melihat KPI (hanya status, alasan, bukti) | halaman pengirim tidak memuat KPI | SELARAS |
 | D-16 | Batas karakter memo | 4.2: "uraian yang jelas dan sopan" (tanpa angka) | tanpa angka | USULAN |
 | D-17 | Starter kit autentikasi | — | Breeze (Blade) | USULAN |
+| D-18 | Perlakuan aspirasi positif (apresiasi murni) | belum dibedakan (satu alur penuh) | belum dibedakan | FINAL (Opsi 2: Catat sebagai Apresiasi oleh PJ) |
 
 ---
 
@@ -89,6 +90,13 @@ SOP 4.2 hanya menyebut *"uraian yang jelas dan sopan"* tanpa angka. **Keputusan:
 ## D-17 · Starter kit autentikasi
 PRD memilih Laravel Breeze (Blade). Sejak Laravel 12, Breeze tidak lagi mendapat fitur baru, tetapi versi terbarunya masih mendukung Laravel 13 dan stack Blade-nya tetap berjalan (Tailwind 3).
 **Keputusan:** tetap Breeze Blade sesuai PRD karena hanya dipakai sebagai kode awal login/reset password; login diubah ke `username` (T-01).
+
+## D-18 · Perlakuan aspirasi positif / apresiasi murni (FINAL)
+SOP Subbab 6.1 dan PRD belum membedakan alur untuk aspirasi bersentimen **Positif** yang murni berupa apresiasi/ucapan terima kasih (tanpa keluhan atau usulan perbaikan). Memaksa tiket apresiasi melewati validasi KS dan wajib unggah bukti fisik penyelesaian (langkah 12) menimbulkan bukti artifisial dan *backlog* semu.
+**Keputusan (Opsi 2 — diimplementasikan):**
+1. Tiket `Positif` tetap masuk `Pending` agar PJ memverifikasi dulu (mengantisipasi salah klasifikasi IndoBERT, sarkasme, atau pujian yang menyelipkan saran/keluhan).
+2. Jika PJ memastikan tiket adalah **apresiasi murni**, PJ menekan **"Catat sebagai Apresiasi"** disertai balasan ucapan terima kasih singkat ke pengirim → status menjadi `Resolved` dengan penanda `is_appreciation = true` tanpa diteruskan ke KS dan tanpa wajib unggah bukti fisik.
+3. **Dampak KPI:** tetap dihitung di `KPI-01` s.d. `KPI-05` (volume, tren, kategori, pola waktu, dan jumlah sentimen Positif), tetapi dikecualikan dari `KPI-09` (Backlog), penyebut `KPI-11` (Ketercapaian SLA penyelesaian), dan `KPI-13` (Selesai berbukti).
 
 ---
 

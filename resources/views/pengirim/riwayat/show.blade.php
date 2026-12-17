@@ -336,19 +336,19 @@
                     </section>
                 @endif
 
-                {{-- Status Feedback Card: Resolved + Bukti Penyelesaian (Figma 345:2) --}}
+                {{-- Status Feedback Card: Resolved + Bukti Penyelesaian / Apresiasi (Figma 345:2 / D-18) --}}
                 @if ($isResolved)
-                    <section class="rounded-[16px] border border-[#a7f3d0] bg-[#ecfdf5] p-[16px] shadow-[0_2px_5px_rgba(15,23,42,0.04)] lg:p-5">
+                    <section class="rounded-[16px] border p-[16px] shadow-[0_2px_5px_rgba(15,23,42,0.04)] lg:p-5 {{ $aspiration->is_appreciation ? 'border-[#99f6e4] bg-[#f0fdfa]' : 'border-[#a7f3d0] bg-[#ecfdf5]' }}">
                         <div class="flex items-center justify-between gap-[8px]">
-                            <h2 class="text-[14px] font-extrabold text-[#064e3b]">
-                                {{ __('portal.detail_resolution_title') }}
+                            <h2 class="text-[14px] font-extrabold {{ $aspiration->is_appreciation ? 'text-[#115e59]' : 'text-[#064e3b]' }}">
+                                {{ $aspiration->is_appreciation ? 'Apresiasi diterima' : __('portal.detail_resolution_title') }}
                             </h2>
-                            <span class="text-[12px] font-semibold text-[#047857]">
+                            <span class="text-[12px] font-semibold {{ $aspiration->is_appreciation ? 'text-[#0f766e]' : 'text-[#047857]' }}">
                                 {{ __('portal.detail_resolution_actor') }}
                             </span>
                         </div>
 
-                        <p class="mt-[10px] whitespace-pre-line text-[13px] font-medium leading-[20px] text-[#065f46]">
+                        <p class="mt-[10px] whitespace-pre-line text-[13px] font-medium leading-[20px] {{ $aspiration->is_appreciation ? 'text-[#134e4a]' : 'text-[#065f46]' }}">
                             {{ $resolutionNote }}
                         </p>
 

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AspirationStatus;
 use App\Enums\Priority;
+use App\Enums\Sentiment;
 use App\Http\Controllers\Controller;
 use App\Models\Aspiration;
 use App\Models\Category;
@@ -18,11 +19,16 @@ class QueueController extends Controller
 {
     public function __invoke(Request $request): View
     {
+        $type = (string) $request->query('type', 'all');
         $status = (string) $request->query('status', 'all');
         $categoryId = $request->integer('category') ?: null;
         $priority = (string) $request->query('priority', '');
         $slaFocus = (string) $request->query('sla', '') === 'attention';
         $search = trim((string) $request->query('q', ''));
+
+        if (! in_array($type, ['all', 'keluhan', 'apresiasi'], true)) {
+            $type = 'all';
+        }
 
         $validStatuses = array_map(fn (AspirationStatus $s): string => $s->value, AspirationStatus::cases());
         if (! in_array($status, $validStatuses, true)) {
@@ -43,6 +49,15 @@ class QueueController extends Controller
 
         $totalCount = array_sum($statusCounts);
 
+        $appreciationCount = Aspiration::query()
+            ->where(function (Builder $q): void {
+                $q->where('is_appreciation', true)
+                    ->orWhereRaw('COALESCE(sentiment_corrected, sentiment) = ?', [Sentiment::Positif->value]);
+            })
+            ->count();
+
+        $complaintCount = max(0, $totalCount - $appreciationCount);
+
         $slaAttentionIds = Aspiration::query()
             ->whereIn('status', [
                 AspirationStatus::Pending->value,
@@ -56,6 +71,16 @@ class QueueController extends Controller
 
         $query = Aspiration::query()
             ->with(['user.roles', 'category'])
+            ->when($type === 'apresiasi', function (Builder $q): void {
+                $q->where(function (Builder $inner): void {
+                    $inner->where('is_appreciation', true)
+                        ->orWhereRaw('COALESCE(sentiment_corrected, sentiment) = ?', [Sentiment::Positif->value]);
+                });
+            })
+            ->when($type === 'keluhan', function (Builder $q): void {
+                $q->where('is_appreciation', false)
+                    ->whereRaw("COALESCE(sentiment_corrected, sentiment, '') != ?", [Sentiment::Positif->value]);
+            })
             ->when($status !== 'all', fn (Builder $q): Builder => $q->where('status', $status))
             ->when($categoryId !== null, fn (Builder $q): Builder => $q->where('category_id', $categoryId))
             ->when($priority !== '', function (Builder $q) use ($priority): void {
@@ -88,9 +113,15 @@ class QueueController extends Controller
             'aspirations' => $aspirations,
             'categories' => $categories,
             'statusCounts' => $statusCounts,
+            'typeCounts' => [
+                'all' => $totalCount,
+                'keluhan' => $complaintCount,
+                'apresiasi' => $appreciationCount,
+            ],
             'totalCount' => $totalCount,
             'slaAttentionCount' => count($slaAttentionIds),
             'filters' => [
+                'type' => $type,
                 'status' => $status,
                 'category' => $categoryId,
                 'priority' => $priority,

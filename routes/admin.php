@@ -36,6 +36,8 @@ Route::prefix('admin')
                 ->name('aspirations.priority');
             Route::post('/antrean/{aspiration}/teruskan', [AspirationReviewController::class, 'forward'])
                 ->name('aspirations.forward');
+            Route::post('/antrean/{aspiration}/apresiasi', [AspirationReviewController::class, 'acknowledgeAppreciation'])
+                ->name('aspirations.appreciate');
             Route::post('/antrean/{aspiration}/tindak-lanjut', [AspirationReviewController::class, 'followUp'])
                 ->name('aspirations.follow-up');
             Route::post('/antrean/{aspiration}/selesai', [AspirationReviewController::class, 'resolve'])

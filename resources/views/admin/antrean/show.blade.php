@@ -233,6 +233,41 @@
         {{-- STAGE 1: PJ Review (Pending & not forwarded) --}}
         @if ($status === AspirationStatus::Pending && ! $aspiration->isForwarded())
             @if ($isPj)
+                @if ($effectiveSentiment === Sentiment::Positif)
+                    {{-- Fast-track: Catat sebagai Apresiasi (D-18) --}}
+                    <div class="rounded-[16px] border border-[#99f6e4] bg-[#f0fdfa] p-[20px] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+                        <p class="text-[12px] font-bold text-[#0f766e]">{{ __('admin.appreciation_kicker') }}</p>
+                        <h2 class="mt-[2px] text-[17px] font-extrabold text-[#115e59]">{{ __('admin.appreciation_title') }}</h2>
+                        <p class="mt-[4px] text-[13px] font-medium leading-[20px] text-[#134e4a]">
+                            {{ __('admin.appreciation_desc') }}
+                        </p>
+
+                        <form method="POST" action="{{ route('admin.aspirations.appreciate', $aspiration) }}" class="mt-[14px] space-y-[12px]">
+                            @csrf
+                            <div>
+                                <label for="appreciation-note" class="block text-[12px] font-bold text-[#115e59]">
+                                    {{ __('admin.appreciation_note_label') }}
+                                </label>
+                                <textarea
+                                    id="appreciation-note"
+                                    name="note"
+                                    rows="2"
+                                    required
+                                    class="mt-[6px] w-full rounded-[12px] border border-[#99f6e4] bg-white px-[12px] py-[10px] text-[13px] font-medium text-[#0f172a] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20"
+                                >{{ old('note', __('admin.appreciation_note_default')) }}</textarea>
+                            </div>
+
+                            <button
+                                type="submit"
+                                class="inline-flex h-[44px] w-full items-center justify-center gap-[8px] rounded-[12px] bg-[#0f766e] px-[18px] text-[14px] font-extrabold text-white shadow-[0_6px_14px_rgba(15,118,110,0.22)] transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2 sm:w-auto"
+                            >
+                                <x-heroicon-o-check-badge class="size-[18px]" />
+                                <span>{{ __('admin.appreciation_button') }}</span>
+                            </button>
+                        </form>
+                    </div>
+                @endif
+
                 <div class="rounded-[16px] border border-slate-200/90 bg-white p-[20px] shadow-[0_4px_12px_rgba(15,23,42,0.05)]">
                     <p class="text-[12px] font-bold text-[#c2410c]">{{ __('admin.stage_1_kicker') }}</p>
                     <h2 class="mt-[2px] text-[17px] font-extrabold text-[#020617]">{{ __('admin.stage_1_title') }}</h2>
@@ -560,33 +595,48 @@
             @endif
         @endif
 
-        {{-- Resolved Evidence Card (Figma 354:2) --}}
+        {{-- Resolved Evidence / Appreciation Card (Figma 354:2 / D-18) --}}
         @if ($status === AspirationStatus::Resolved)
-            <div class="rounded-[16px] border border-[#a7f3d0] bg-[#ecfdf5]/70 p-[20px]">
-                <p class="text-[12px] font-bold text-[#047857]">Aspirasi selesai</p>
-                <h2 class="mt-[2px] text-[16px] font-extrabold text-[#020617]">{{ __('portal.detail_resolution_title') }}</h2>
-
-                <div class="mt-[12px] space-y-[8px]">
-                    @foreach ($resolutionAttachments as $attachment)
-                        <div class="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-[#a7f3d0] bg-white px-[14px] py-[12px]">
-                            <div>
-                                <p class="text-[13px] font-bold text-[#020617]">{{ $attachment->original_name }}</p>
-                                <p class="text-[11px] font-medium text-[#64748b]">
-                                    {{ $attachment->formattedSize() }} · {{ $attachment->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') }} WIB
-                                </p>
-                            </div>
-                            <a
-                                href="{{ $attachment->signedUrl() }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="inline-flex h-[34px] items-center rounded-[8px] border border-slate-200 bg-white px-[12px] text-[12px] font-bold text-[#0f172a] hover:bg-slate-50"
-                            >
-                                Lihat bukti
-                            </a>
-                        </div>
-                    @endforeach
+            @if ($aspiration->is_appreciation)
+                <div class="rounded-[16px] border border-[#99f6e4] bg-[#f0fdfa] p-[20px]">
+                    <p class="text-[12px] font-bold text-[#0f766e]">{{ __('admin.appreciation_done_kicker') }}</p>
+                    <h2 class="mt-[2px] text-[16px] font-extrabold text-[#115e59]">{{ __('admin.appreciation_done_title') }}</h2>
+                    @php
+                        $appreciationReply = $aspiration->logs->reverse()->firstWhere('to_status', AspirationStatus::Resolved)?->note;
+                    @endphp
+                    @if (filled($appreciationReply))
+                        <p class="mt-[8px] whitespace-pre-line text-[13px] font-medium leading-[20px] text-[#134e4a]">
+                            {{ $appreciationReply }}
+                        </p>
+                    @endif
                 </div>
-            </div>
+            @else
+                <div class="rounded-[16px] border border-[#a7f3d0] bg-[#ecfdf5]/70 p-[20px]">
+                    <p class="text-[12px] font-bold text-[#047857]">Aspirasi selesai</p>
+                    <h2 class="mt-[2px] text-[16px] font-extrabold text-[#020617]">{{ __('portal.detail_resolution_title') }}</h2>
+
+                    <div class="mt-[12px] space-y-[8px]">
+                        @foreach ($resolutionAttachments as $attachment)
+                            <div class="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-[#a7f3d0] bg-white px-[14px] py-[12px]">
+                                <div>
+                                    <p class="text-[13px] font-bold text-[#020617]">{{ $attachment->original_name }}</p>
+                                    <p class="text-[11px] font-medium text-[#64748b]">
+                                        {{ $attachment->formattedSize() }} · {{ $attachment->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') }} WIB
+                                    </p>
+                                </div>
+                                <a
+                                    href="{{ $attachment->signedUrl() }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex h-[34px] items-center rounded-[8px] border border-slate-200 bg-white px-[12px] text-[12px] font-bold text-[#0f172a] hover:bg-slate-50"
+                                >
+                                    Lihat bukti
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         @endif
 
         {{-- Rejected Reason Card --}}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Aspiration\AcknowledgeAppreciation;
 use App\Actions\Aspiration\ApproveAspiration;
 use App\Actions\Aspiration\CorrectCategory;
 use App\Actions\Aspiration\CorrectSentiment;
@@ -17,6 +18,7 @@ use App\Enums\RejectionReason;
 use App\Enums\Role;
 use App\Enums\Sentiment;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\AcknowledgeAppreciationRequest;
 use App\Http\Requests\Admin\ApproveAspirationRequest;
 use App\Http\Requests\Admin\CorrectCategoryRequest;
 use App\Http\Requests\Admin\CorrectSentimentRequest;
@@ -200,5 +202,21 @@ class AspirationReviewController extends Controller
         );
 
         return back()->with('status', __('admin.flash_resolved'));
+    }
+
+    public function acknowledgeAppreciation(
+        AcknowledgeAppreciationRequest $request,
+        Aspiration $aspiration,
+        AcknowledgeAppreciation $action,
+    ): RedirectResponse {
+        Gate::authorize('reviewByPj', $aspiration);
+
+        $action->handle(
+            $request->user(),
+            $aspiration,
+            (string) $request->validated('note'),
+        );
+
+        return back()->with('status', __('admin.flash_appreciated'));
     }
 }
