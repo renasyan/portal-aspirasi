@@ -55,17 +55,28 @@ final class KpiDataset
             $category = $allowed[mt_rand(0, $allowed->count() - 1)];
 
             $submittedAt = $start->addDays(mt_rand(0, 183))->setTime(mt_rand(6, 21), mt_rand(0, 59), mt_rand(0, 59));
-            $status = $statuses[mt_rand(0, count($statuses) - 1)];
-            $forwarded = $status !== AspirationStatus::Pending || mt_rand(0, 1) === 1;
+            // The first two rows are always pure appreciations (D-18), so every seed covers that path;
+            // after that about 1 in 8 resolved tickets is one.
+            $status = $i < 2 ? AspirationStatus::Resolved : $statuses[mt_rand(0, count($statuses) - 1)];
+            $appreciation = $status === AspirationStatus::Resolved && ($i < 2 || mt_rand(1, 8) === 1);
+            $forwarded = ! $appreciation && ($status !== AspirationStatus::Pending || mt_rand(0, 1) === 1);
 
-            $sentiment = mt_rand(1, 10) === 1 ? null : $sentiments[mt_rand(0, 2)];
-            $corrected = $sentiment !== null && mt_rand(1, 6) === 1 ? $sentiments[mt_rand(0, 2)] : null;
+            $sentiment = $appreciation ? Sentiment::Positif : (mt_rand(1, 10) === 1 ? null : $sentiments[mt_rand(0, 2)]);
+            $corrected = ! $appreciation && $sentiment !== null && mt_rand(1, 6) === 1 ? $sentiments[mt_rand(0, 2)] : null;
 
             $forwardedAt = $forwarded ? $submittedAt->addHours(mt_rand(1, 48)) : null;
-            $decidedAt = $status === AspirationStatus::Pending ? null : $forwardedAt->addHours(mt_rand(1, 72));
-            $hasSla = in_array($status, [AspirationStatus::Approved, AspirationStatus::InProgress, AspirationStatus::Resolved], true);
+            $decidedAt = match (true) {
+                $status === AspirationStatus::Pending => null,
+                $appreciation => $submittedAt->addHours(mt_rand(1, 48)),
+                default => $forwardedAt->addHours(mt_rand(1, 72)),
+            };
+            $hasSla = ! $appreciation && in_array($status, [AspirationStatus::Approved, AspirationStatus::InProgress, AspirationStatus::Resolved], true);
             $slaDueAt = $hasSla ? $decidedAt->addDays(mt_rand(2, 12)) : null;
-            $resolvedAt = $status === AspirationStatus::Resolved ? $decidedAt->addDays(mt_rand(1, 16)) : null;
+            $resolvedAt = match (true) {
+                $appreciation => $decidedAt,
+                $status === AspirationStatus::Resolved => $decidedAt->addDays(mt_rand(1, 16)),
+                default => null,
+            };
 
             $aspiration = Aspiration::factory()->create([
                 'user_id' => $user->id,
@@ -84,12 +95,13 @@ final class KpiDataset
                 'rejection_note' => $status === AspirationStatus::Rejected ? 'Catatan penolakan uji.' : null,
                 'sla_due_at' => $slaDueAt,
                 'resolved_at' => $resolvedAt,
+                'is_appreciation' => $appreciation,
             ]);
             $aspiration->created_at = $submittedAt;
             $aspiration->save();
 
             // Most resolved tickets carry evidence; a few do not, so KPI-13 is not always 100%.
-            if ($status === AspirationStatus::Resolved && mt_rand(1, 5) !== 1) {
+            if ($status === AspirationStatus::Resolved && ! $appreciation && mt_rand(1, 5) !== 1) {
                 Attachment::factory()->resolutionEvidence()->for($aspiration)->create();
             }
 

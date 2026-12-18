@@ -118,10 +118,10 @@ function kpiExpected(string $from, string $to): array
             $rows->whereIn('status', ['in_progress', 'resolved'])->count(),
             $resolved->count(),
         ],
-        'kpi11_on_time' => $resolved->filter(fn ($r) => $r->sla_due_at !== null && $r->resolved_at !== null && $r->resolved_at <= $r->sla_due_at)->count(),
-        'kpi11_resolved' => $resolved->whereNotNull('resolved_at')->count(),
+        'kpi11_on_time' => $resolved->where('is_appreciation', false)->filter(fn ($r) => $r->sla_due_at !== null && $r->resolved_at !== null && $r->resolved_at <= $r->sla_due_at)->count(),
+        'kpi11_resolved' => $resolved->where('is_appreciation', false)->whereNotNull('resolved_at')->count(),
         'kpi12' => $status('rejected')->countBy('rejection_reason')->sortKeys()->all(),
-        'kpi13' => $resolved->filter(fn ($r) => in_array($r->id, $withEvidence, false))->count(),
+        'kpi13' => $resolved->where('is_appreciation', false)->filter(fn ($r) => in_array($r->id, $withEvidence, false))->count(),
     ];
 }
 

@@ -40,8 +40,10 @@ it('menjaga semua invarian KPI pada data acak', function (int $seed): void {
 
     $total = $k['kpi01']['total'];
     $byStatus = $k['kpi10']['by_status'];
+    $appreciations = $filter->query()->where('is_appreciation', true)->count();
 
-    expect($total)->toBeGreaterThan(0);
+    expect($total)->toBeGreaterThan(0)
+        ->and($appreciations)->toBeGreaterThan(0); // the dataset must exercise the appreciation path
 
     // Bagian-bagian selalu berjumlah sama dengan total.
     expect(array_sum(array_column($k['kpi03']['items'], 'count')))->toBe($total)            // per kategori
@@ -64,12 +66,13 @@ it('menjaga semua invarian KPI pada data acak', function (int $seed): void {
         ->and(array_sum(array_column($k['kpi09']['by_category'], 'total')))->toBe($k['kpi09']['total'])
         ->and($k['kpi09']['overdue'])->toBeLessThanOrEqual($k['kpi09']['total'])
         ->and($k['kpi10']['resolved'])->toBe($byStatus[AspirationStatus::Resolved->value])
-        ->and($k['kpi11']['resolved'])->toBe($k['kpi10']['resolved'])
+        // KPI-11 and KPI-13 exclude appreciations (D-18), KPI-10 counts every resolved ticket.
+        ->and($k['kpi11']['resolved'])->toBe($k['kpi10']['resolved'] - $appreciations)
         ->and($k['kpi11']['on_time'] + $k['kpi11']['late'])->toBe($k['kpi11']['resolved'])
         ->and(array_sum(array_column($k['kpi11']['by_category'], 'resolved')))->toBe($k['kpi11']['resolved'])
         ->and($k['kpi12']['rejected'])->toBe($byStatus[AspirationStatus::Rejected->value])
         ->and(array_sum(array_column($k['kpi12']['by_reason'], 'count')))->toBe($k['kpi12']['rejected'])
-        ->and($k['kpi13']['resolved'])->toBe($k['kpi10']['resolved'])
+        ->and($k['kpi13']['resolved'])->toBe($k['kpi10']['resolved'] - $appreciations)
         ->and($k['kpi13']['with_evidence'] + $k['kpi13']['without_evidence'])->toBe($k['kpi13']['resolved']);
 
     // Corong penyelesaian dimulai dari total dan tidak pernah naik.
@@ -148,10 +151,11 @@ it('jumlah query dashboard tidak bertambah saat data bertambah (tanpa N+1)', fun
         return $queries;
     };
 
-    KpiDataset::make(11, 30);
+    // Both sizes are large enough to reach every branch (eager loads only run when rows exist).
+    KpiDataset::make(11, 120);
     $small = $count();
 
-    KpiDataset::make(12, 270);
+    KpiDataset::make(12, 360);
     $large = $count();
 
     expect($large)->toBe($small);

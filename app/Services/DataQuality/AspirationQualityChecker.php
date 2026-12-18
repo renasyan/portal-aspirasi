@@ -43,8 +43,9 @@ final class AspirationQualityChecker
         $rules = [
             ['DQ-01', 'error', fn (Aspiration $a): bool => ! $this->timelineInOrder($a)],
             ['DQ-02', 'error', fn (Aspiration $a): bool => ! $this->fieldsMatchStatus($a)],
-            ['DQ-03', 'error', fn (Aspiration $a): bool => $a->decided_at !== null && $a->forwarded_at === null],
-            ['DQ-04', 'error', fn (Aspiration $a): bool => $a->status === AspirationStatus::Resolved && ! $a->has_resolution_evidence],
+            // Apresiasi (D-18) is acknowledged by PJ directly: no forwarding, no SLA, no evidence by design.
+            ['DQ-03', 'error', fn (Aspiration $a): bool => ! $a->is_appreciation && $a->decided_at !== null && $a->forwarded_at === null],
+            ['DQ-04', 'error', fn (Aspiration $a): bool => $a->status === AspirationStatus::Resolved && ! $a->is_appreciation && ! $a->has_resolution_evidence],
             ['DQ-05', 'error', fn (Aspiration $a): bool => ($role = $a->user?->primaryRole()) === null || ! $a->category?->supportsRole($role)],
             ['DQ-06', 'error', fn (Aspiration $a): bool => ($len = mb_strlen(trim((string) $a->memo))) < $min || $len > $max],
             ['DQ-07', 'warning', fn (Aspiration $a): bool => $duplicateIds->has($a->id)],
@@ -88,10 +89,16 @@ final class AspirationQualityChecker
 
     private function fieldsMatchStatus(Aspiration $a): bool
     {
+        if ($a->is_appreciation && $a->status !== AspirationStatus::Resolved) {
+            return false; // the flag is only valid on a resolved ticket
+        }
+
         return match ($a->status) {
             AspirationStatus::Pending => $a->decided_at === null && $a->resolved_at === null && $a->rejection_reason === null,
             AspirationStatus::Approved, AspirationStatus::InProgress => $a->decided_at !== null && $a->sla_due_at !== null && $a->resolved_at === null,
-            AspirationStatus::Resolved => $a->decided_at !== null && $a->sla_due_at !== null && $a->resolved_at !== null,
+            AspirationStatus::Resolved => $a->is_appreciation
+                ? $a->decided_at !== null && $a->resolved_at !== null && $a->sla_due_at === null
+                : $a->decided_at !== null && $a->sla_due_at !== null && $a->resolved_at !== null,
             AspirationStatus::Rejected => $a->decided_at !== null && $a->rejection_reason !== null && filled($a->rejection_note) && $a->resolved_at === null,
         };
     }
