@@ -19,9 +19,34 @@ class HomeController extends Controller
         $statusValues = AspirationStatus::valuesForSubmitterGroup($group);
         $activeGroup = $statusValues !== null ? $group : 'semua';
 
-        $totalCount = Aspiration::query()
+        $countsByStatus = Aspiration::query()
             ->where('user_id', $user->id)
-            ->count();
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $groupCounts = [
+            'menunggu' => (int) ($countsByStatus[AspirationStatus::Pending->value] ?? 0),
+            'diproses' => (int) ($countsByStatus[AspirationStatus::Approved->value] ?? 0)
+                + (int) ($countsByStatus[AspirationStatus::InProgress->value] ?? 0),
+            'selesai' => (int) ($countsByStatus[AspirationStatus::Resolved->value] ?? 0)
+                + (int) ($countsByStatus[AspirationStatus::Rejected->value] ?? 0),
+        ];
+
+        $totalCount = array_sum($groupCounts);
+
+        $latestSchoolUpdate = Aspiration::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', [
+                AspirationStatus::Approved->value,
+                AspirationStatus::InProgress->value,
+                AspirationStatus::Resolved->value,
+                AspirationStatus::Rejected->value,
+            ])
+            ->with(['category:id,name', 'logs'])
+            ->latest('updated_at')
+            ->latest('id')
+            ->first();
 
         $aspirations = Aspiration::query()
             ->where('user_id', $user->id)
@@ -38,7 +63,10 @@ class HomeController extends Controller
         return view('pengirim.home', [
             'aspirations' => $aspirations,
             'totalCount' => $totalCount,
+            'groupCounts' => $groupCounts,
             'activeGroup' => $activeGroup,
+            'latestSchoolUpdate' => $latestSchoolUpdate,
+            'roleKey' => $user->primaryRole()?->value ?? 'siswa',
         ]);
     }
 }
