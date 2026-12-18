@@ -13,7 +13,7 @@
 | **SM-1** | Siklus hidup aspirasi | 8 (termasuk awal) | 11 + 5 self-loop | pengirim, PJ, KS |
 | **SM-2** | Pelabelan sentimen | 4 | 5 | sistem (job antrean), PJ |
 | **SM-3** | Status SLA (turunan, dihitung dari waktu) | 6 | 7 | waktu, KS, PJ |
-| **SM-4** | Aktivasi akun pengirim | 4 | 5 | PJ, pengguna |
+| **SM-4** | Aktivasi akun pengirim | 3 | 4 | PJ, pengguna |
 | **SM-5** | Akses / sesi | 4 | 6 | pengguna |
 | **SM-6** | Akses lampiran (signed URL) | 3 | 3 | sistem, waktu |
 
@@ -161,25 +161,23 @@ Transisi: Q0 →(T4)→ Q1/Q2 · Q1 →(waktu)→ Q2 · Q2 →(waktu)→ Q3 · Q
 
 ## 5. SM-4 — Aktivasi akun pengirim
 
-Enum `App\Enums\ActivationStatus`. Hanya `aktif` yang bisa login (`canLogin()`).
+Enum `App\Enums\ActivationStatus`. Hanya `aktif` yang bisa login (`canLogin()`). Revisi 2026-12-18 (D-11): registrasi mandiri, status `menunggu_aktivasi` dihapus (data lama dimigrasikan ke `aktif`).
 
 | State | Definisi |
 | --- | --- |
 | **A0** | akun belum ada |
-| **A1** `belum_aktif` | didata/diimpor PJ |
-| **A2** `menunggu_aktivasi` | pengguna sudah mengatur kata sandi |
-| **A3** `aktif` | diaktifkan PJ (`activated_at`, `activated_by`) |
+| **A1** `belum_aktif` | didata/diimpor PJ (NISN/NIP + email dari data induk) |
+| **A3** `aktif` | pengguna membuka tautan aktivasi dan menyimpan kata sandi (`activated_at`, `activated_by` = null) |
 
 | ID | Dari → Ke | Pemicu | Aktor | Guard |
 | --- | --- | --- | --- | --- |
 | U1 | A0 → A1 | impor CSV (`ImportUserEmails`) | PJ | kolom `username` & `email` ada |
-| U2 | A1 → A2 | atur ulang kata sandi lewat tautan (`NewPasswordController`) | pengguna | token valid |
-| U3 | A2 → A3 | Aktifkan satuan/massal (`ActivateAccounts`) | PJ | peran pengirim; belum aktif |
-| U4 | A1 → A3 | Aktifkan langsung | PJ | sama dengan U3 (diizinkan kode dan dites, melompati U2) |
-| U5 | A3 → A3 | atur ulang kata sandi | pengguna | status tetap aktif |
-| – | A1/A2 → (kirim kode) | `SendActivationCode` | PJ | email valid; tidak mengubah state, hanya mengirim tautan |
+| – | A1 → A1 (kirim tautan) | Registrasi (`RegisteredUserController`, `SendActivationLink`) | pengguna | peran siswa/ortu/guru cocok dengan username; belum aktif; email valid; tidak ada tautan < 60 detik; throttle 6/menit |
+| U2 | A1 → A3 | simpan kata sandi lewat tautan (`NewPasswordController`) | pengguna | token valid, belum dipakai, ≤ 60 menit |
+| U5 | A3 → A3 | atur ulang kata sandi (lupa sandi) | pengguna | status & `activated_at` tetap |
+| – | A1/A3 → sama | ubah email (salah ketik) | PJ | email valid & unik |
 
-Tidak sah: login di A1/A2 (pesan "Akun sedang diproses sekolah"), aktivasi akun admin (PJ/KS), dan aktivasi ulang akun A3 (dilewati, tidak dihitung).
+Tidak sah: login di A1 (pesan arahan registrasi), registrasi akun A3 ("sudah aktif"), registrasi akun petugas (PJ/KS) atau peran yang tidak cocok ("tidak ditemukan"), token salah/kedaluwarsa/dipakai ulang (tetap A1).
 
 ---
 
@@ -259,13 +257,14 @@ L0 tanpa tanda tangan → 403 · L1 signed URL valid (≤ 10 menit) dan `Aspirat
 | TC | Kasus | Tes yang ada | Status |
 | --- | --- | --- | --- |
 | TC-4.01 | U1 impor membuat A1 | `AccountManagementTest` | ✅ |
-| TC-4.02 | U2 A1→A2 lewat reset kata sandi | `AccountActivationTest` | ✅ |
-| TC-4.03 | U3 A2→A3 dan U4 A1→A3 (satuan & massal) | `AccountManagementTest` | ✅ |
-| TC-4.04 | U5 A3 tetap A3 setelah reset | `AccountActivationTest` | ✅ |
-| TC-4.05 | Login di A1/A2 ditolak (WV-01) | `AccountActivationTest` | ✅ |
-| TC-4.06 | Aktivasi akun PJ/KS lewat id ditolak/dilewati; aktivasi A3 lagi tidak mengubah `activated_at` | – | ❌ |
-| TC-4.07 | Kirim kode ke email tidak valid dilewati; ke akun A3 dilewati | `AccountManagementTest` (sebagian) | ⚠️ |
-| TC-4.08 | KS dan pengirim tidak bisa memicu U1/U3 (403) | `AccountManagementTest` | ✅ |
+| TC-4.02 | Registrasi mengirim tautan ke email terdata, status tetap A1; awalan username per peran | `RegistrationTest` | ✅ |
+| TC-4.03 | U2 A1→A3 lewat tautan; halaman tampil versi aktivasi; bisa login | `AccountActivationTest` | ✅ |
+| TC-4.04 | U5 A3 tetap A3 setelah reset, `activated_at` tidak berubah | `AccountActivationTest` | ✅ |
+| TC-4.05 | Login di A1 ditolak (WV-01) | `AccountActivationTest` | ✅ |
+| TC-4.06 | Registrasi ditolak: tidak ditemukan, peran salah, petugas, sudah aktif, email kosong/invalid, format NISN salah | `RegistrationTest` | ✅ |
+| TC-4.07 | Token salah, kedaluwarsa (> 60 menit), dan dipakai ulang tidak mengaktifkan | `AccountActivationTest` | ✅ |
+| TC-4.08 | Kirim ulang < 60 detik ditahan; SMTP gagal → pesan, bukan 500 | `RegistrationTest` | ✅ |
+| TC-4.09 | PJ mengubah email akun aktif; route kirim kode/aktifkan sudah tidak ada | `AccountManagementTest` | ✅ |
 
 ### 8.5 SM-5 dan SM-6
 
@@ -282,7 +281,7 @@ File: `tests/Feature/EndToEnd/AspirationJourneyTest.php`. Semua langkah lewat re
 
 | ID | Cerita | Jalur state | Yang diperiksa di akhir |
 | --- | --- | --- | --- |
-| **E2E-01** | Akun baru sampai mengirim aspirasi pertama | A0→A1→A2→(login ditolak)→A3→login→S0→S1 | email kode aktivasi berisi tautan, sandi diatur, login ditolak dengan pesan "sedang diproses", `activated_by` = PJ, login mengarah ke beranda pengirim |
+| **E2E-01** | Akun baru sampai mengirim aspirasi pertama | A0→A1→(login ditolak)→registrasi→A3→login→S0→S1 | registrasi mengirim email berisi tautan aktivasi, halaman aktivasi tampil, sandi disimpan → langsung aktif (`activated_by` = null), login mengarah ke beranda pengirim |
 | **E2E-02** | Keluhan siswa sampai selesai tepat waktu | S0→S1 (L2+L3)→S2→S3→S4→S5 | label IndoBERT otomatis, header API key, nama pengirim **tidak** dikirim ke layanan, koreksi kategori saat diteruskan, `sla_due_at` = +3 hari kerja (Jumat), 7 log, siswa melihat bukti dan membukanya lewat signed URL, dashboard PJ & KS: KPI-01/03/05/08/09/10/11/13 sesuai, nama pengirim tidak tampil (WV-14) |
 | **E2E-03** | Keluhan orang tua ditolak | S0→S1→S2→(tolak gagal validasi)→S7 | catatan < 10 karakter ditolak dan status tetap, surat PDF tersimpan, tiket final menolak tindak lanjut, ortu membaca alasan resmi, KPI-12 dan corong KPI-10 |
 | **E2E-04** | Apresiasi dari guru | S0→S1→S6 | label positif, tanpa diteruskan & tanpa SLA, KS tidak bisa memutuskan, guru melihat "Apresiasi diterima", apresiasi tidak dihitung di KPI-11/13 dan backlog |
@@ -305,7 +304,7 @@ Catatan E2E-05: di tes, antrean berjalan **sinkron**, sehingga kegagalan job mun
 | **F-5** | Transisi tidak memakai penguncian baris (`lockForUpdate`). Dua request bersamaan pada S1 (teruskan dan apresiasi) bisa sama-sama lolos guard. | Jarang terjadi (satu PJ), tetapi status akhir bisa tidak konsisten. | Kunci baris di dalam transaksi tiap action. |
 | **F-6** | `ApproveAspiration` dan `SubmitAspiration` memakai `now()` dengan `APP_TIMEZONE=UTC` (sudah diketahui). | `created_at` dan `sla_due_at` tergeser 7 jam terhadap WIB. | `APP_TIMEZONE=Asia/Jakarta` (keputusan tim). Tes `KpiConsistencyTest` akan aktif otomatis. |
 | **F-7** | `SetPriority` dan `CorrectCategory` masih boleh di S2 (sudah diteruskan, menunggu KS). | Sesuai kode dan PRD ("cek ulang"), tetapi KS bisa memutuskan berdasarkan data yang baru berubah. | Konfirmasi ke tim apakah perubahan setelah diteruskan diizinkan. |
-| **F-8** | U4 (`belum_aktif → aktif` langsung) melompati langkah pengguna mengatur kata sandi. | Diizinkan kode dan dites, tetapi berbeda dari urutan D-11. | Konfirmasi ke tim. |
+| **F-8** | ~~U4 (`belum_aktif → aktif` langsung oleh PJ)~~ | Selesai 2026-12-18: aktivasi oleh PJ dihapus, aktif hanya lewat tautan email (D-11 revisi). | – |
 
 ---
 

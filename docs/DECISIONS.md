@@ -17,7 +17,7 @@ Status: **SELARAS** = SOP dan PRD sama, tidak perlu keputusan · **USULAN** = de
 | D-08 | Skor kepuasan | target min. 4,0/5,0* (*cara pengukuran ditetapkan bersama sekolah) | tidak ada fitur | TERBUKA |
 | D-09 | Makna KPI-13 | target 95% (donat, Tabel 7.4), bukti wajib (langkah 12) | selalu 100% | TERBUKA (pakai rumus & target SOP 95%) |
 | D-10 | Label status di sisi pengirim | label seragam (Tabel 7.1) | filter 3 grup | USULAN |
-| D-11 | Aktivasi akun oleh PJ | Bab 5 no. 4 & 6.1 langkah 1–4 | 3 status aktivasi | SELARAS |
+| D-11 | Aktivasi akun (registrasi mandiri) | Bab 5 no. 4 & 6.1 langkah 1–4 (masih aktivasi oleh PJ) | 2 status aktivasi, registrasi + tautan email | USULAN (perlu sinkron SOP) |
 | D-12 | Urgensi/prioritas otomatis | 4.2 no. 3, Bab 5 no. 5–6, 6.1 langkah 7–8 | Bab 1, 7C | SELARAS |
 | D-13 | PJ mengoreksi kategori | langkah 8 (cek ulang & tetapkan prioritas) | tidak disebut | USULAN |
 | D-14 | Alasan penolakan: 5 kode alasan + catatan (+ surat opsional) | 4.3 Tabel 4.2 (5 alasan) + langkah 10 (alasan & catatan); BPMN 5.1 unggah surat | Bab 7C, KPI-12 | SELARAS |
@@ -63,8 +63,10 @@ SOP Tabel 7.4 menetapkan rumus KPI-13 (`Aspirasi Selesai yang memiliki bukti ÷ 
 SOP 7.1 (Tabel 7.1): status **seragam** di halaman pengirim dan admin. PRD: filter pengirim hanya 3 grup (Menunggu · Diproses · Selesai), Rejected masuk grup Selesai.
 **Keputusan:** filter mengikuti PRD (3 grup + Semua). **Badge** di kartu & detail memakai label operasional SOP: `Diterima`, `Disetujui`, `Ditolak`, `Sedang Diproses`, `Selesai Dieksekusi`.
 
-## D-11 · Aktivasi akun oleh PJ (SELARAS)
-SOP Bab 5 no. 4 & Bab 6.1 langkah 1–4 kini selaras penuh dengan PRD: `belum_aktif` (email didata, kode akun & instruksi terkirim) → `menunggu_aktivasi` (pengguna mengatur ulang kata sandi) → `aktif` (PJ mengaktifkan akun, bisa massal). Login ditolak sebelum `aktif` dengan pesan `"Akun sedang diproses sekolah"`.
+## D-11 · Aktivasi akun lewat registrasi mandiri (USULAN, revisi 2026-12-18)
+**Sebelumnya (SELARAS SOP):** `belum_aktif` (email didata, PJ kirim kode) → `menunggu_aktivasi` (pengguna atur kata sandi) → `aktif` (PJ menekan "Aktifkan").
+**Sekarang:** NISN/NIP dan email tetap berasal dari data induk sekolah (impor PJ). Pengguna (siswa, orang tua, guru) membuka **Registrasi** di halaman login, memilih peran dan memasukkan NISN/NIP, lalu sistem mengirim **tautan aktivasi sekali pakai (berlaku 60 menit)** ke email terdata. Saat pengguna membuka tautan dan menyimpan kata sandi, akun langsung `aktif` (`activated_by` = null). Status `menunggu_aktivasi` dan tombol "Kirim kode"/"Aktifkan" di Manajemen akun dihapus; PJ tetap mengelola data akun dan memperbaiki email yang salah ketik. Petugas (PJ/KS) tidak bisa registrasi. Login sebelum aktif ditolak dengan arahan registrasi.
+**Alasan:** mengurangi beban PJ; kepemilikan email dibuktikan lewat tautan. **Perlu:** pembaruan SOP Bab 5 no. 4 & Bab 6.1 langkah 1–4.
 
 ## D-12 · Urgensi/prioritas otomatis (SELARAS)
 SOP Subbab 4.2 no. 3, Bab 5 no. 5–6, dan Bab 6.1 langkah 7–8 secara eksplisit menetapkan bahwa sistem memberi **label sentimen dan saran urgensi** (`priority_suggested`), lalu PJ mengecek ulang dan menetapkan **prioritas final** (`priority`, dasar SLA). Antrean diurutkan berdasarkan prioritas (final, atau saran jika belum dicek) lalu tiket tertua.
@@ -103,4 +105,5 @@ SOP Subbab 6.1 dan PRD belum membedakan alur untuk aspirasi bersentimen **Positi
 ## Riwayat persetujuan
 | Tanggal | ID | Disetujui oleh | Catatan |
 | --- | --- | --- | --- |
+| 2026-12-18 | D-11 | Diusulkan tim EDM (menunggu persetujuan tim & sinkron SOP) | Registrasi mandiri + tautan aktivasi email menggantikan aktivasi oleh PJ |
 | 2026-12-01 | D-05, D-07, D-09, D-11, D-12, D-14, D-15 | Pemilik proyek (sinkronisasi SOP Nov 2026) | Penyelarasan dokumen & target KPI-13 (95%), penutupan D-15/T-27, serta pembaruan tampilan grafik 13 KPI sesuai SOP Tabel 7.4 |

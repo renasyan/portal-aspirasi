@@ -7,7 +7,7 @@ use App\Enums\AspirationStatus;
 use App\Enums\Priority;
 use App\Enums\RejectionReason;
 use App\Enums\Sentiment;
-use App\Mail\AccountActivationCodeMail;
+use App\Mail\AccountActivationMail;
 use App\Models\Aspiration;
 use App\Models\Attachment;
 use App\Models\Category;
@@ -102,7 +102,7 @@ function e2eDashboard(object $test, User $viewer): array
         ->viewData('kpi');
 }
 
-it('E2E-01 akun baru: PJ impor → kirim kode → siswa atur sandi → ditolak login → PJ aktifkan → siswa login & kirim', function (): void {
+it('E2E-01 akun baru: PJ impor → siswa registrasi → klik tautan email & atur sandi → aktif → login & kirim', function (): void {
     Mail::fake();
     ($this->indobertUp)();
     ($this->at)('2026-11-02 08:00');
@@ -113,33 +113,33 @@ it('E2E-01 akun baru: PJ impor → kirim kode → siswa atur sandi → ditolak l
     $rani = User::query()->where('username', '0012026009001')->firstOrFail();
     expect($rani->activation_status)->toBe(ActivationStatus::BelumAktif);
 
-    // PJ mengirim kode aktivasi; email berisi tautan atur sandi.
-    $this->actingAs($this->pj)->post(route('admin.accounts.send-code'), ['user_ids' => [$rani->id]])->assertSessionHasNoErrors();
-    $resetUrl = null;
-    Mail::assertSent(AccountActivationCodeMail::class, function (AccountActivationCodeMail $mail) use ($rani, &$resetUrl): bool {
-        $resetUrl = $mail->resetUrl;
-
-        return $mail->user->is($rani);
-    });
-    preg_match('#reset-password/([^?]+)#', (string) $resetUrl, $token);
-
-    // Rani (tamu) mengatur kata sandi → menunggu aktivasi.
+    // Sebelum registrasi, login ditolak.
     auth()->logout();
+    $this->post(route('login'), ['username' => '0012026009001', 'password' => 'password'])
+        ->assertSessionHasErrors('username');
+    $this->assertGuest();
+
+    // Rani registrasi sendiri (peran + NISN); email berisi tautan aktivasi.
+    $this->post(route('register'), ['account_type' => 'siswa', 'identifier' => '2026009001'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
+    $activationUrl = null;
+    Mail::assertSent(AccountActivationMail::class, function (AccountActivationMail $mail) use ($rani, &$activationUrl): bool {
+        $activationUrl = $mail->activationUrl;
+
+        return $mail->user->is($rani) && $mail->hasTo('rani@contoh.sch.id');
+    });
+    preg_match('#reset-password/([^?]+)#', (string) $activationUrl, $token);
+
+    // Rani membuka tautan, mengatur kata sandi → akun langsung aktif (tanpa PJ).
+    $this->get($activationUrl)->assertOk()->assertSee(__('register.activate_button'));
     $this->post(route('password.store'), [
         'token' => $token[1], 'email' => 'rani@contoh.sch.id',
         'password' => 'RaniBelajar2026!', 'password_confirmation' => 'RaniBelajar2026!',
-    ])->assertSessionHasNoErrors();
-    expect($rani->refresh()->activation_status)->toBe(ActivationStatus::MenungguAktivasi);
-
-    // Login masih ditolak sebelum PJ mengaktifkan.
-    $this->post(route('login'), ['username' => '0012026009001', 'password' => 'RaniBelajar2026!'])
-        ->assertSessionHasErrors(['username' => __('auth.account_pending')]);
-    $this->assertGuest();
-
-    // PJ mengaktifkan, lalu Rani berhasil login dan mengirim aspirasi pertamanya.
-    $this->actingAs($this->pj)->post(route('admin.accounts.activate'), ['user_ids' => [$rani->id]])->assertSessionHasNoErrors();
+    ])->assertSessionHasNoErrors()->assertSessionHas('status', __('register.activated'));
     expect($rani->refresh()->activation_status)->toBe(ActivationStatus::Aktif)
-        ->and($rani->activated_by)->toBe($this->pj->id);
+        ->and($rani->activated_at)->not->toBeNull()
+        ->and($rani->activated_by)->toBeNull();
 
     auth()->logout();
     $this->post(route('login'), ['username' => '0012026009001', 'password' => 'RaniBelajar2026!'])
