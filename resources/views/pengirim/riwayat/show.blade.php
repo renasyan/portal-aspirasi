@@ -106,7 +106,44 @@
         }"
         class="space-y-[16px] pt-[6px] lg:pt-0"
     >
-        @if (session('status'))
+        @if (session('aspiration_submitted_ticket'))
+            <section
+                role="status"
+                aria-label="{{ __('portal.submitted_confirm_title') }}"
+                x-init="try { localStorage.removeItem('portal_aspirasi_draft_{{ auth()->id() }}'); } catch (e) {}"
+                class="rounded-[16px] border border-[#a7f3d0] bg-[#ecfdf5] p-[16px] shadow-[0_2px_8px_rgba(5,150,105,0.08)] lg:p-5"
+            >
+                <div class="flex items-start gap-[12px]">
+                    <span class="flex size-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[#10b981] text-white">
+                        <x-heroicon-o-check class="size-[22px] stroke-[2.5]" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <h2 class="text-[15px] font-extrabold text-[#065f46]">
+                            {{ __('portal.submitted_confirm_title') }}
+                        </h2>
+                        <p class="mt-[4px] text-[12.5px] font-medium leading-[19px] text-[#047857]">
+                            {{ __('portal.submitted_confirm_sla') }}
+                        </p>
+                        <div class="mt-[12px] flex flex-wrap items-center gap-[8px]">
+                            <a
+                                href="{{ route('pengirim.home') }}"
+                                class="inline-flex h-[40px] items-center gap-[6px] rounded-[10px] border border-[#6ee7b7] bg-white px-[14px] text-[12.5px] font-bold text-[#065f46] transition hover:bg-[#f0fdf4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981]"
+                            >
+                                <x-heroicon-o-home class="size-[16px]" />
+                                <span>{{ __('portal.submitted_confirm_home') }}</span>
+                            </a>
+                            <a
+                                href="{{ route('pengirim.aspirations.create', ['focus' => 'memo']) }}"
+                                class="inline-flex h-[40px] items-center gap-[6px] rounded-[10px] bg-[#065f46] px-[14px] text-[12.5px] font-bold text-white transition hover:bg-[#047857] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981]"
+                            >
+                                <x-heroicon-o-plus class="size-[16px]" />
+                                <span>{{ __('portal.submitted_confirm_new') }}</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        @elseif (session('status'))
             <div
                 role="status"
                 class="flex items-start gap-[10px] rounded-[14px] border border-[#a7f3d0] bg-[#ecfdf5] px-[14px] py-[12px] text-[12.5px] font-semibold text-[#065f46]"
