@@ -489,6 +489,18 @@
                     </button>
                 </div>
             </form>
+
+            @if (Route::has('register'))
+                <p class="mt-[16px] border-t border-slate-100 pt-[14px] text-center text-[13px] font-medium leading-[19.5px] text-[#64748b]">
+                    {{ __('register.no_account') }}
+                    <a
+                        href="{{ route('register') }}"
+                        class="inline-flex min-h-[44px] items-center rounded-[8px] px-[2px] font-bold text-[#c2410c] transition hover:text-[#9a3412] focus:outline-none focus:ring-2 focus:ring-[#f97316]/30"
+                    >
+                        {{ __('register.register_link') }}
+                    </a>
+                </p>
+            @endif
         </div>
 
         {{-- Footer --}}

@@ -1,9 +1,11 @@
 @php
     $prefilledEmail = old('email', $request->email);
     $showEmailInput = blank($prefilledEmail) || $errors->has('email');
+    $isActivation = $isActivation ?? false;
+    $pageTitle = $isActivation ? __('register.activate_header_title') : __('auth.reset_header_title');
 @endphp
 
-<x-auth-layout :title="__('auth.reset_header_title')">
+<x-auth-layout :title="$pageTitle">
     <div class="flex flex-1 flex-col justify-between lg:mx-auto lg:w-full lg:max-w-[440px] lg:flex-initial">
         <div>
             {{-- Header (Figma 340:5) --}}
@@ -18,7 +20,7 @@
 
                 <div class="text-center">
                     <p class="text-[14px] font-extrabold leading-[17.5px] tracking-[-0.35px] text-[#020617]">
-                        {{ __('auth.reset_header_title') }}
+                        {{ $pageTitle }}
                     </p>
                     <p class="pt-[2px] text-[12px] font-medium leading-[16px] text-[#64748b]">
                         {{ __('auth.school_name') }}
@@ -42,15 +44,15 @@
 
                 <h1 class="flex items-baseline justify-center gap-[6px] text-center">
                     <span class="text-[26px] font-extrabold leading-[31px] tracking-[-0.65px] text-[#020617]">
-                        {{ __('auth.reset_hero_prefix') }}
+                        {{ $isActivation ? __('register.activate_hero_prefix') : __('auth.reset_hero_prefix') }}
                     </span>
                     <span class="-rotate-2 font-display text-[36px] font-bold leading-[42px] text-[#c2410c]">
-                        {{ __('auth.reset_hero_accent') }}
+                        {{ $isActivation ? __('register.activate_hero_accent') : __('auth.reset_hero_accent') }}
                     </span>
                 </h1>
 
                 <p class="mt-[8px] max-w-[290px] text-center text-[13.5px] font-medium leading-[22px] text-[#475569]">
-                    {{ __('auth.reset_hero_subtitle') }}
+                    {{ $isActivation ? __('register.activate_hero_subtitle') : __('auth.reset_hero_subtitle') }}
                 </p>
             </section>
 
@@ -336,7 +338,7 @@
                         type="submit"
                         class="inline-flex h-[48px] items-center justify-center rounded-[12px] bg-[#f97316] px-[28px] text-[15px] font-extrabold leading-[22.5px] text-[#0f172a] shadow-[0_10px_11px_rgba(249,115,22,0.42)] transition hover:bg-[#ea580c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 focus-visible:ring-offset-2"
                     >
-                        {{ __('auth.save_password_button') }}
+                        {{ $isActivation ? __('register.activate_button') : __('auth.save_password_button') }}
                     </button>
                 </div>
             </form>

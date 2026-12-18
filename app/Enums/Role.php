@@ -57,4 +57,22 @@ enum Role: string
             default => null,
         };
     }
+
+    /** Siswa & orang tua login with a 10-digit NISN; guru with a NIP. */
+    public function usesNisn(): bool
+    {
+        return $this === self::Siswa || $this === self::Ortu;
+    }
+
+    /** Build the login username from a NISN/NIP, e.g. siswa + 1234567890 → 0011234567890. */
+    public function usernameFor(string $identifier): string
+    {
+        return ($this->usernamePrefix() ?? '').$identifier;
+    }
+
+    /** Label for the identity field: NISN or NIP. */
+    public function identifierLabel(): string
+    {
+        return $this->usesNisn() ? 'NISN' : 'NIP';
+    }
 }

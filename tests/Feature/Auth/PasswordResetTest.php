@@ -33,7 +33,7 @@ it('mengirim tautan atur ulang kata sandi ke email terdaftar', function (): void
 it('menampilkan halaman atur ulang kata sandi sesuai desain Figma 340:2', function (): void {
     Notification::fake();
 
-    $user = User::factory()->siswa()->belumAktif()->create();
+    $user = User::factory()->siswa()->create();
 
     $this->post('/forgot-password', ['email' => $user->email]);
 

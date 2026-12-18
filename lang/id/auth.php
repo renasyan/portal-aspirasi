@@ -7,7 +7,7 @@ return [
     'password' => 'Kata sandi yang dimasukkan salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Silakan coba lagi dalam :seconds detik.',
     'no_role' => 'Akun Anda belum memiliki peran yang terdaftar. Hubungi pihak sekolah.',
-    'account_pending' => 'Akun sedang diproses sekolah',
+    'account_pending' => 'Akun belum aktif. Lakukan registrasi untuk menerima tautan aktivasi di email.',
 
     'header_title' => 'Masuk',
     'school_name' => 'SMK IT Baitul Aziz',
@@ -40,7 +40,7 @@ return [
     'reset_back_aria' => 'Kembali ke halaman masuk',
     'reset_hero_prefix' => 'Buat kata sandi',
     'reset_hero_accent' => 'baru',
-    'reset_hero_subtitle' => 'Dipakai saat lupa sandi atau aktivasi akun pertama.',
+    'reset_hero_subtitle' => 'Buat kata sandi baru untuk akunmu.',
     'email_label' => 'Alamat email terdaftar',
     'placeholder_email' => 'nama@smkitbaitulaziz.sch.id',
     'new_password_label' => 'Kata sandi baru',
@@ -59,7 +59,7 @@ return [
     'forgot_header_title' => 'Lupa kata sandi',
     'forgot_hero_prefix' => 'Kirim tautan',
     'forgot_hero_accent' => 'sandi',
-    'forgot_hero_subtitle' => 'Masukkan email terdaftar untuk menerima tautan atur ulang kata sandi atau aktivasi akun.',
+    'forgot_hero_subtitle' => 'Masukkan email terdaftar untuk menerima tautan atur ulang kata sandi.',
     'send_reset_link_button' => 'Kirim tautan',
 
     'submitter_home_title' => 'Aspirasi Saya',
