@@ -43,7 +43,7 @@
         {{-- Top Bar: Back + Timestamp --}}
         <div class="flex flex-wrap items-center justify-between gap-[10px]">
             <a
-                href="{{ route('admin.queue.index') }}"
+                href="{{ session('admin.queue.last_url', route('admin.queue.index')) }}"
                 class="inline-flex h-[38px] items-center gap-[6px] rounded-[10px] border border-slate-200 bg-white px-[14px] text-[13px] font-bold text-[#1e293b] transition hover:border-slate-300 hover:bg-slate-50"
             >
                 <x-heroicon-o-chevron-left class="size-[16px]" />

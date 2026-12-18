@@ -138,6 +138,67 @@ it('memisahkan tab Keluhan & Saran dan tab Apresiasi di antrean admin', function
         ->assertDontSee($keluhan->ticket_code);
 });
 
+it('mendukung filter cepat kartu ringkasan SOP, aksi massal, simpan posisi, dan ekspor CSV', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-10 10:00:00', 'Asia/Jakarta'));
+
+    $pj = User::factory()->pj()->create(['name' => 'Budi Santoso']);
+    $siswa = User::factory()->siswa()->create(['name' => 'Rahasia Pengirim Uji']);
+    $category = Category::factory()->create(['name' => 'Fasilitas dan Infrastruktur']);
+
+    $reviewTicket = Aspiration::factory()->pending()->create([
+        'user_id' => $siswa->id,
+        'category_id' => $category->id,
+        'forwarded_at' => null,
+        'created_at' => now()->subHours(2),
+        'memo' => 'Kursi ruang kelas perlu diperbaiki.',
+    ]);
+
+    $validationTicket = Aspiration::factory()->forwarded()->create([
+        'category_id' => $category->id,
+        'forwarded_at' => now()->subHours(2),
+        'memo' => 'AC Lab RPL 1 perlu validasi Kepala Sekolah.',
+    ]);
+
+    // Filter cepat SOP: Menunggu cek ulang & Menunggu validasi
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['quick' => 'review']))
+        ->assertOk()
+        ->assertSee($reviewTicket->ticket_code)
+        ->assertDontSee($validationTicket->ticket_code);
+
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['quick' => 'validation']))
+        ->assertOk()
+        ->assertSee($validationTicket->ticket_code)
+        ->assertDontSee($reviewTicket->ticket_code);
+
+    // Posisi filter tersimpan saat kembali dari detail
+    $this->actingAs($pj)
+        ->get(route('admin.aspirations.show', $validationTicket))
+        ->assertOk()
+        ->assertSee('quick=validation', false);
+
+    // Aksi massal tetapkan prioritas (khusus PJ)
+    $this->actingAs($pj)
+        ->post(route('admin.queue.bulk'), [
+            'ids' => [$reviewTicket->id],
+            'action' => 'priority',
+            'priority' => Priority::Tinggi->value,
+        ])
+        ->assertRedirect();
+
+    expect($reviewTicket->refresh()->priority)->toBe(Priority::Tinggi);
+
+    // Ekspor CSV
+    $export = $this->actingAs($pj)
+        ->get(route('admin.queue.export', ['quick' => 'review']));
+
+    $export->assertOk();
+    expect($export->headers->get('content-disposition'))->toContain('antrean-aspirasi-');
+
+    Carbon::setTestNow();
+});
+
 it('menolak akses antrean admin untuk pengirim', function (): void {
     $siswa = User::factory()->siswa()->create();
 
