@@ -342,6 +342,7 @@
                         </div>
 
                         <div class="grid gap-[8px] sm:grid-cols-3">
+                            {{-- Enum tidak boleh menjadi kunci array PHP, jadi pakai daftar pasangan [prioritas, keterangan]. --}}
                             @foreach ([
                                 [Priority::Tinggi, 'Mengganggu KBM langsung ('.$slaDays['tinggi'].' hari kerja)'],
                                 [Priority::Sedang, 'Perlu tindak lanjut terjadwal ('.$slaDays['sedang'].' hari kerja)'],

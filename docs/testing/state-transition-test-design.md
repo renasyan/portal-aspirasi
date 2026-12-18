@@ -1,0 +1,318 @@
+# Desain Uji State & Transisi — Portal Aspirasi SMK IT Baitul Aziz
+
+> Disusun dari pembacaan kode `develop` + `mitaboard` per 18 Des 2026 (setelah T-11/T-12 redesign dan T-28 apresiasi).
+> Tujuan: **all-states coverage**, **all-transitions coverage**, dan **all-invalid-transitions coverage** untuk seluruh mesin status di aplikasi, termasuk wewenang peran dan *guard* tiap transisi.
+> Sumber kebenaran: kode di `app/` (bukan dokumen). Bila kode berbeda dari `domain.md` / PRD, perbedaannya dicatat di **Bagian 9 (Temuan)**.
+
+---
+
+## 1. Ringkasan
+
+| ID | Mesin status | State | Transisi sah | Pemicu |
+| --- | --- | --- | --- | --- |
+| **SM-1** | Siklus hidup aspirasi | 8 (termasuk awal) | 11 + 5 self-loop | pengirim, PJ, KS |
+| **SM-2** | Pelabelan sentimen | 4 | 5 | sistem (job antrean), PJ |
+| **SM-3** | Status SLA (turunan, dihitung dari waktu) | 6 | 7 | waktu, KS, PJ |
+| **SM-4** | Aktivasi akun pengirim | 4 | 5 | PJ, pengguna |
+| **SM-5** | Akses / sesi | 4 | 6 | pengguna |
+| **SM-6** | Akses lampiran (signed URL) | 3 | 3 | sistem, waktu |
+
+Status cakupan uji saat ini (setelah file `tests/Feature/StateMachine/AspirationTransitionMatrixTest.php` ditambahkan):
+
+| Kriteria | SM-1 | SM-2 | SM-3 | SM-4 | SM-5 | SM-6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Semua state | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
+| Semua transisi sah | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ |
+| Semua transisi tidak sah | ✅ (63 sel) | ❌ | ❌ | ⚠️ | ⚠️ | ✅ |
+| Wewenang peran per transisi | ✅ (36 sel) | – | – | ⚠️ | ✅ | ✅ |
+| Jalur ujung-ke-ujung (1-switch) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | – | – |
+
+✅ tercakup · ⚠️ sebagian · ❌ belum ada. Rincian kasus yang belum ada di **Bagian 8**.
+
+---
+
+## 2. SM-1 — Siklus hidup aspirasi
+
+Kolom `status` (enum `App\Enums\AspirationStatus`) **tidak cukup** untuk membedakan state yang perilakunya berbeda. Dua kolom lain ikut menentukan state: `forwarded_at` (sudah diteruskan PJ atau belum) dan `is_appreciation` (jalur apresiasi T-28/D-18). Karena itu dipakai **state terperinci**:
+
+| State | Definisi (kolom) | Label UI | Final? |
+| --- | --- | --- | --- |
+| **S0** | belum ada baris | – | – |
+| **S1** | `pending`, `forwarded_at = null` | Diterima (menunggu cek ulang PJ) | tidak |
+| **S2** | `pending`, `forwarded_at ≠ null` | Diterima (menunggu validasi KS) | tidak |
+| **S3** | `approved` | Disetujui | tidak |
+| **S4** | `in_progress` | Sedang Diproses | tidak |
+| **S5** | `resolved`, `is_appreciation = false` | Selesai Dieksekusi | **ya** |
+| **S6** | `resolved`, `is_appreciation = true` | Apresiasi diterima | **ya** |
+| **S7** | `rejected` | Ditolak | **ya** |
+
+### 2.1 Diagram
+
+```mermaid
+stateDiagram-v2
+    [*] --> S1 : T1 kirim aspirasi (pengirim)
+    S1 --> S1 : L1 koreksi sentimen · L2 koreksi kategori · L3 tetapkan prioritas (PJ)
+    S1 --> S2 : T2 teruskan ke KS (PJ, prioritas wajib)
+    S1 --> S6 : T3 catat sebagai apresiasi (PJ, sentimen positif)
+    S2 --> S2 : L1 · L2 · L3 (PJ, masih boleh sebelum KS memutuskan)
+    S2 --> S3 : T4 setujui (KS) → sla_due_at dihitung
+    S2 --> S7 : T5 tolak + alasan (KS)
+    S3 --> S4 : T6 catatan tindak lanjut pertama (PJ)
+    S4 --> S4 : L4 catatan tindak lanjut berikutnya (PJ)
+    S4 --> S5 : T7 unggah bukti & selesai (PJ, bukti wajib)
+    S5 --> [*]
+    S6 --> [*]
+    S7 --> [*]
+```
+
+### 2.2 Tabel transisi sah
+
+| ID | Dari → Ke | Event / Action | Aktor | Guard (semua harus benar) | Efek data | Log `aspiration_logs` | Event domain |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 | S0 → S1 | `POST /aspirasi` · `SubmitAspiration` | siswa/ortu/guru (aktif) | kategori berlaku untuk peran & aktif; memo 20–2000 karakter, tanpa kata terlarang; lampiran opsional JPG/PNG/PDF ≤ 3 MB | `ticket_code` ASP-YYYY-NNNNN, `status=pending`, lampiran `evidence_submitter` di disk `private` | `null → pending` | `AspirationSubmitted` → job `ClassifySentiment` (SM-2) + notifikasi |
+| T2 | S1 → S2 | `POST …/teruskan` · `ForwardToPrincipal` | PJ | status `pending`; belum diteruskan; prioritas final terisi (boleh dikirim bersama request) | `forwarded_at=now`; bila dikirim: koreksi sentimen/kategori/prioritas dulu (L1–L3) | `pending → pending` (+ log L1–L3) | – |
+| T3 | S1 → S6 | `POST …/apresiasi` · `AcknowledgeAppreciation` | PJ | status `pending`; **belum diteruskan**; sentimen efektif = `positif`; catatan ≥ 5 karakter | `status=resolved`, `is_appreciation=true`, `decided_at=resolved_at=now`, `decided_by=PJ`, `sla_due_at=null` | `pending → resolved` | `AspirationStatusChanged` |
+| T4 | S2 → S3 | `POST …/setujui` · `ApproveAspiration` | KS | `canTransitionTo(approved)`; sudah diteruskan; prioritas terisi; catatan opsional ≤ 1000 | `status=approved`, `decided_at/by`, `sla_due_at = addWorkingDays(now, sla_policies[prioritas])`, kosongkan alasan tolak | `pending → approved` | `AspirationStatusChanged` |
+| T5 | S2 → S7 | `POST …/tolak` · `RejectAspiration` | KS | `canTransitionTo(rejected)`; sudah diteruskan; alasan ∈ 5 `RejectionReason`; catatan 10–2000; surat opsional ≤ 3 MB | `status=rejected`, `decided_at/by`, `rejection_reason/note`, `sla_due_at=null`, lampiran `rejection_letter` | `pending → rejected` | `AspirationStatusChanged` |
+| T6 | S3 → S4 | `POST …/tindak-lanjut` · `RecordFollowUp` | PJ | `canTransitionTo(in_progress)`; catatan 5–2000 | `status=in_progress` | `approved → in_progress` | `AspirationStatusChanged` |
+| T7 | S4 → S5 | `POST …/selesai` · `ResolveWithEvidence` | PJ | `canTransitionTo(resolved)`; **bukti wajib** JPG/PNG/PDF ≤ 3 MB; catatan opsional | lampiran `evidence_resolution`, `status=resolved`, `resolved_at=now` | `in_progress → resolved` | `AspirationStatusChanged` |
+
+**Self-loop** (status tidak berubah, tetapi data dan log berubah):
+
+| ID | Di state | Event / Action | Aktor | Guard | Efek | Log |
+| --- | --- | --- | --- | --- | --- | --- |
+| L1 | S1, S2 | `PATCH …/sentimen` · `CorrectSentiment` | PJ | status `pending` | `sentiment_corrected` (label asli tetap) | `pending → pending` |
+| L2 | S1, S2 | `PATCH …/kategori` · `CorrectCategory` | PJ | status `pending`; kategori aktif & berlaku untuk peran pengirim | `category_id` | `pending → pending` |
+| L3 | S1, S2 | `PATCH …/prioritas` · `SetPriority` (juga aksi massal) | PJ | status `pending` | `priority` | `pending → pending` |
+| L4 | S4 | `POST …/tindak-lanjut` · `RecordFollowUp` | PJ | status `in_progress`; catatan 5–2000 | – | `in_progress → in_progress` |
+| L5 | S1, S2 | `POST /antrean/aksi-massal` (`priority`) | PJ | sama dengan L3, per tiket | sama dengan L3 | sama dengan L3 |
+
+Aksi massal `appreciate` = T3 untuk setiap tiket yang memenuhi guard T3. Tiket yang tidak memenuhi dilewati diam-diam.
+
+### 2.3 Matriks state × event (transisi tidak sah)
+
+`S` = self-loop sah · `→Sx` = transisi sah · **✗** = harus ditolak (error validasi, status & log tidak berubah). Semua sel diverifikasi oleh `AspirationTransitionMatrixTest` (63 kasus).
+
+| Event \ State | S1 | S2 | S3 | S4 | S5 | S6 | S7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E3 koreksi sentimen (L1) | S | S | ✗ | ✗ | ✗ | ✗ | ✗ |
+| E4 koreksi kategori (L2) | S | S | ✗ | ✗ | ✗ | ✗ | ✗ |
+| E5 tetapkan prioritas (L3) | S | S | ✗ | ✗ | ✗ | ✗ | ✗ |
+| E6 teruskan (T2) | →S2 | ✗ sudah diteruskan | ✗ | ✗ | ✗ | ✗ | ✗ |
+| E7 apresiasi (T3) | →S6 | ✗ sudah diteruskan | ✗ | ✗ | ✗ | ✗ | ✗ |
+| E8 setujui (T4) | ✗ belum diteruskan | →S3 | ✗ | ✗ | ✗ | ✗ | ✗ |
+| E9 tolak (T5) | ✗ belum diteruskan | →S7 | ✗ | ✗ | ✗ | ✗ | ✗ |
+| E10 tindak lanjut (T6/L4) | ✗ | ✗ | →S4 | S | ✗ | ✗ | ✗ |
+| E11 selesai (T7) | ✗ | ✗ | ✗ (harus lewat S4) | →S5 | ✗ | ✗ | ✗ |
+
+### 2.4 Matriks wewenang
+
+| Event | PJ | KS | siswa/ortu/guru | tamu |
+| --- | --- | --- | --- | --- |
+| T1 kirim | 403 | 403 | ✅ | → login |
+| L1–L3, T2, T3, T6/L4, T7 | ✅ | **403** | 403 | → login |
+| T4, T5 | **403** | ✅ | 403 | → login |
+| Lihat detail admin | ✅ | ✅ | 403 | → login |
+| Lihat riwayat sendiri | – | – | ✅ hanya miliknya | → login |
+
+Diverifikasi oleh `AspirationTransitionMatrixTest` (36 kombinasi peran salah × event admin).
+
+---
+
+## 3. SM-2 — Pelabelan sentimen
+
+Dimensi terpisah dari status. **Label efektif** = `sentiment_corrected ?? sentiment`.
+
+| State | Definisi |
+| --- | --- |
+| **N0** Belum terklasifikasi | `sentiment = null`, `sentiment_corrected = null` |
+| **N1** Dilabeli model | `sentiment ≠ null`, `sentiment_corrected = null` |
+| **N2** Dikoreksi PJ | `sentiment_corrected ≠ null` (label asli tetap tersimpan) |
+| **N3** Gagal diklasifikasi | sama dengan N0 setelah 3× percobaan gagal (`failed()` → `null`) |
+
+| ID | Dari → Ke | Pemicu | Guard / kondisi |
+| --- | --- | --- | --- |
+| C1 | N0 → N1 | job `ClassifySentiment` berhasil | layanan menjawab 200 dengan label sah |
+| C2 | N0 → N0 | layanan menjawab 400/401 | hasil kosong, **tidak diulang** |
+| C3 | N0 → N0 → … → N3 | 5xx / timeout | diulang 3× (30 dtk, 2 mnt, 10 mnt), lalu `null` |
+| C4 | N0/N1 → N2 | PJ koreksi sentimen (L1) | aspirasi masih `pending` |
+| C5 | N2 → N2 | PJ koreksi lagi | aspirasi masih `pending` |
+
+Driver: `fake` (tes) dan `indobert` (layanan Python, kontrak `docs/agents/sentiment-api.md`).
+
+---
+
+## 4. SM-3 — Status SLA (turunan)
+
+Tidak disimpan sebagai kolom, tetapi dihitung dari `sla_due_at`, `resolved_at`, waktu sekarang, dan `aspirasi.sla.warning_days` (1 hari kerja).
+
+| State | Definisi |
+| --- | --- |
+| **Q0** Belum berjalan | `sla_due_at = null` dan belum selesai (S1, S2) |
+| **Q1** Berjalan | sisa hari kerja > 1 |
+| **Q2** Mendekati SLA | 0 ≤ sisa hari kerja ≤ 1 |
+| **Q3** Lewat SLA | `now > sla_due_at`, belum selesai |
+| **Q4** Selesai tepat waktu | `resolved_at ≤ sla_due_at` |
+| **Q5** Selesai terlambat / tanpa SLA | `resolved_at > sla_due_at`, atau `resolved` tanpa `sla_due_at` (dihitung terlambat di KPI-11), **kecuali apresiasi** (dikeluarkan dari KPI-11) |
+
+Transisi: Q0 →(T4)→ Q1/Q2 · Q1 →(waktu)→ Q2 · Q2 →(waktu)→ Q3 · Q1/Q2 →(T7)→ Q4 · Q3 →(T7)→ Q5 · Q0 →(T5 tolak)→ tetap tanpa SLA · Q0 →(T3 apresiasi)→ tanpa SLA.
+
+---
+
+## 5. SM-4 — Aktivasi akun pengirim
+
+Enum `App\Enums\ActivationStatus`. Hanya `aktif` yang bisa login (`canLogin()`).
+
+| State | Definisi |
+| --- | --- |
+| **A0** | akun belum ada |
+| **A1** `belum_aktif` | didata/diimpor PJ |
+| **A2** `menunggu_aktivasi` | pengguna sudah mengatur kata sandi |
+| **A3** `aktif` | diaktifkan PJ (`activated_at`, `activated_by`) |
+
+| ID | Dari → Ke | Pemicu | Aktor | Guard |
+| --- | --- | --- | --- | --- |
+| U1 | A0 → A1 | impor CSV (`ImportUserEmails`) | PJ | kolom `username` & `email` ada |
+| U2 | A1 → A2 | atur ulang kata sandi lewat tautan (`NewPasswordController`) | pengguna | token valid |
+| U3 | A2 → A3 | Aktifkan satuan/massal (`ActivateAccounts`) | PJ | peran pengirim; belum aktif |
+| U4 | A1 → A3 | Aktifkan langsung | PJ | sama dengan U3 (diizinkan kode dan dites, melompati U2) |
+| U5 | A3 → A3 | atur ulang kata sandi | pengguna | status tetap aktif |
+| – | A1/A2 → (kirim kode) | `SendActivationCode` | PJ | email valid; tidak mengubah state, hanya mengirim tautan |
+
+Tidak sah: login di A1/A2 (pesan "Akun sedang diproses sekolah"), aktivasi akun admin (PJ/KS), dan aktivasi ulang akun A3 (dilewati, tidak dihitung).
+
+---
+
+## 6. SM-5 — Akses / sesi
+
+| State | Definisi |
+| --- | --- |
+| **G** | tamu |
+| **P** | login sebagai pengirim → `/` |
+| **AP** | login sebagai PJ → `/admin` |
+| **AK** | login sebagai KS → `/admin` |
+
+Transisi: G→P/AP/AK (login sesuai peran, hanya akun A3) · P/AP/AK→G (logout) · login gagal (kata sandi salah / akun belum aktif) tetap di G.
+Tidak sah: pengirim membuka `/admin/*` (403), admin membuka halaman pengirim (403), KS membuka Manajemen akun (403), tamu membuka halaman mana pun (→ login).
+
+## 7. SM-6 — Akses lampiran
+
+L0 tanpa tanda tangan → 403 · L1 signed URL valid (≤ 10 menit) dan `AspirationPolicy::view` lolos → 200 · L2 kedaluwarsa → 403 · milik pengirim lain → 403.
+
+---
+
+## 8. Desain kasus uji dan pemetaan ke tes yang ada
+
+**Kriteria cakupan**
+1. **All-states:** setiap state dicapai minimal sekali.
+2. **All-transitions (0-switch):** setiap transisi sah dijalankan minimal sekali, dan efek data, log, serta event diperiksa.
+3. **All-invalid-transitions:** setiap sel ✗ di matriks state × event dijalankan, lalu dipastikan status, flag, dan log tidak berubah.
+4. **Guard coverage:** setiap guard diuji benar dan salah secara terpisah (boundary: 19/20 dan 2000/2001 karakter, 3 MB, catatan 4/5 dan 9/10 karakter).
+5. **Role coverage:** setiap event × setiap peran yang tidak berwenang → 403.
+6. **1-switch (jalur):** setiap pasangan transisi berurutan, termasuk semua jalur dari S0 ke ketiga state final.
+
+### 8.1 SM-1 Siklus aspirasi
+
+| TC | Kasus | Jenis | Tes yang ada | Status |
+| --- | --- | --- | --- | --- |
+| TC-M-01…63 | Matriks state × event (Bagian 2.3) | all-transitions + invalid | `StateMachine/AspirationTransitionMatrixTest` | ✅ |
+| TC-R-01…36 | Matriks wewenang (Bagian 2.4) | role | `StateMachine/AspirationTransitionMatrixTest` | ✅ |
+| TC-1.01 | T1 kirim: kode tiket, status, lampiran private, log `null→pending`, event | transisi | `Pengirim/SubmitAspirationTest` (WV-05) | ✅ |
+| TC-1.02 | T1 guard: kategori kosong / di luar peran / memo 19 & 2001 karakter / kata terlarang / lampiran 3 MB+1 | guard | `SubmitAspirationTest` (WV-03, WV-04), `NoProfanityTest` | ⚠️ batas 19/20 dan 2000/2001 belum |
+| TC-1.03 | T2 tanpa prioritas ditolak; dengan prioritas di request → L3 lalu T2, ada 2 log | guard + efek | `AspirationReviewTest` | ✅ |
+| TC-1.04 | T2 sekaligus koreksi sentimen + kategori + prioritas dalam satu request → 4 log berurutan | efek | – | ❌ |
+| TC-1.05 | T3 guard: sentimen negatif/netral/null ditolak; catatan kosong ditolak; sudah diteruskan ditolak | guard | `AppreciationFastTrackTest` (sebagian), matriks (diteruskan) | ⚠️ null & catatan kosong belum |
+| TC-1.06 | T3 setelah L1 mengoreksi label ke positif → sah | 1-switch | – | ❌ |
+| TC-1.07 | T4 `sla_due_at` = hari kerja sesuai prioritas, melompati akhir pekan & libur | efek | `FollowUpAndSlaTest` (WV-09) | ✅ |
+| TC-1.08 | T4 setelah ditolak lalu dicoba lagi → ditolak (final) | invalid | `AspirationReviewTest` | ✅ |
+| TC-1.09 | T5 guard: alasan di luar 5 enum, catatan 9 karakter, surat > 3 MB | guard | `AspirationReviewTest` (WV-07) | ⚠️ batas 9/10 & surat belum |
+| TC-1.10 | T6 lalu L4 berkali-kali: status tetap S4, log bertambah | self-loop | `FollowUpAndSlaTest` | ✅ |
+| TC-1.11 | T7 tanpa bukti ditolak (WV-10), dengan bukti sah (WV-11), PDF diterima, file .exe ditolak | guard | `FollowUpAndSlaTest` | ⚠️ tipe file belum |
+| TC-1.12 | Jalur penuh S0→S1→S2→S3→S4→S5 lewat HTTP, riwayat proses pengirim menampilkan 5 log berurutan | path | – | ❌ |
+| TC-1.13 | Jalur penuh S0→S1→S2→S7, alasan tampil di riwayat pengirim | path | `AspirationReviewTest` (WV-08) | ⚠️ tidak mulai dari form |
+| TC-1.14 | Jalur penuh S0→S1→S6, pesan "Apresiasi diterima" di riwayat pengirim | path | – | ❌ |
+| TC-1.15 | Aksi massal: campuran S1/S2/S3/S6 → hanya S1/S2 diubah, jumlah "diproses" benar; KS → tidak ada perubahan | guard | `QueueTest` (sebagian) | ⚠️ |
+| TC-1.16 | Dua aksi bersamaan (PJ teruskan + PJ apresiasi) → hanya satu yang berhasil | race | – | ❌ (lihat F-5) |
+
+### 8.2 SM-2 Pelabelan
+
+| TC | Kasus | Tes yang ada | Status |
+| --- | --- | --- | --- |
+| TC-2.01 | C1 N0→N1 dengan driver fake & indobert | `ClassifySentimentTest`, `IndoBertClassifierTest` | ✅ |
+| TC-2.02 | C2 400/401 → null tanpa retry | `IndoBertClassifierTest` | ✅ |
+| TC-2.03 | C3 retry 3× lalu `failed()` → null | `ClassifySentimentTest` | ✅ |
+| TC-2.04 | C4/C5 koreksi menyimpan `sentiment_corrected`, label asli tetap | `AspirationReviewTest` (WV-06) | ✅ |
+| TC-2.05 | Job tertunda dijalankan **setelah** PJ mengoreksi / setelah S6/S7 → label asli boleh berubah, tetapi `sentiment_corrected` & status tidak boleh berubah | – | ❌ (lihat F-4) |
+| TC-2.06 | Koreksi ditolak setelah S3 (bagian dari matriks E3) | matriks | ✅ |
+
+### 8.3 SM-3 SLA
+
+| TC | Kasus | Tes yang ada | Status |
+| --- | --- | --- | --- |
+| TC-3.01 | Q0 di S1/S2 tampil "Belum berjalan" | `KpiDashboardTest` | ✅ |
+| TC-3.02 | Q1→Q2 tepat pada sisa 1 hari kerja; Q2→Q3 tepat lewat `sla_due_at` (`travelTo` ±1 menit) | `KpiDashboardTest`, `FollowUpAndSlaTest` (WV-12) | ⚠️ batas menit belum |
+| TC-3.03 | Q4/Q5: selesai tepat pada `sla_due_at` = tepat waktu; +1 detik = terlambat | `OutputKpiTest` | ⚠️ batas detik belum |
+| TC-3.04 | Apresiasi tidak pernah punya SLA dan tidak dihitung KPI-11/13 | `AppreciationFastTrackTest`, `KpiInvariantsTest` | ✅ |
+
+### 8.4 SM-4 Aktivasi akun
+
+| TC | Kasus | Tes yang ada | Status |
+| --- | --- | --- | --- |
+| TC-4.01 | U1 impor membuat A1 | `AccountManagementTest` | ✅ |
+| TC-4.02 | U2 A1→A2 lewat reset kata sandi | `AccountActivationTest` | ✅ |
+| TC-4.03 | U3 A2→A3 dan U4 A1→A3 (satuan & massal) | `AccountManagementTest` | ✅ |
+| TC-4.04 | U5 A3 tetap A3 setelah reset | `AccountActivationTest` | ✅ |
+| TC-4.05 | Login di A1/A2 ditolak (WV-01) | `AccountActivationTest` | ✅ |
+| TC-4.06 | Aktivasi akun PJ/KS lewat id ditolak/dilewati; aktivasi A3 lagi tidak mengubah `activated_at` | – | ❌ |
+| TC-4.07 | Kirim kode ke email tidak valid dilewati; ke akun A3 dilewati | `AccountManagementTest` (sebagian) | ⚠️ |
+| TC-4.08 | KS dan pengirim tidak bisa memicu U1/U3 (403) | `AccountManagementTest` | ✅ |
+
+### 8.5 SM-5 dan SM-6
+
+| TC | Kasus | Tes yang ada | Status |
+| --- | --- | --- | --- |
+| TC-5.01 | Login per peran mengarah ke beranda yang benar | `AuthenticationTest` | ✅ |
+| TC-5.02 | Logout pengirim dan admin | `AuthenticationTest`, `LayoutsAndComponentsTest` | ✅ |
+| TC-5.03 | Matriks halaman × peran (semua route `admin.*` dan `pengirim.*`) | tersebar di banyak tes | ⚠️ belum satu matriks lengkap |
+| TC-6.01 | Lampiran: pemilik & admin 200, tanpa tanda tangan / kedaluwarsa / bukan pemilik 403 | `AttachmentAccessTest` | ✅ |
+
+### 8.6 Skenario end-to-end
+
+File: `tests/Feature/EndToEnd/AspirationJourneyTest.php`. Semua langkah lewat request HTTP sungguhan. Waktu dikunci per langkah dengan `travelTo` (WIB), dan layanan IndoBERT dipalsukan dengan `Http::fake` sesuai kontrak.
+
+| ID | Cerita | Jalur state | Yang diperiksa di akhir |
+| --- | --- | --- | --- |
+| **E2E-01** | Akun baru sampai mengirim aspirasi pertama | A0→A1→A2→(login ditolak)→A3→login→S0→S1 | email kode aktivasi berisi tautan, sandi diatur, login ditolak dengan pesan "sedang diproses", `activated_by` = PJ, login mengarah ke beranda pengirim |
+| **E2E-02** | Keluhan siswa sampai selesai tepat waktu | S0→S1 (L2+L3)→S2→S3→S4→S5 | label IndoBERT otomatis, header API key, nama pengirim **tidak** dikirim ke layanan, koreksi kategori saat diteruskan, `sla_due_at` = +3 hari kerja (Jumat), 7 log, siswa melihat bukti dan membukanya lewat signed URL, dashboard PJ & KS: KPI-01/03/05/08/09/10/11/13 sesuai, nama pengirim tidak tampil (WV-14) |
+| **E2E-03** | Keluhan orang tua ditolak | S0→S1→S2→(tolak gagal validasi)→S7 | catatan < 10 karakter ditolak dan status tetap, surat PDF tersimpan, tiket final menolak tindak lanjut, ortu membaca alasan resmi, KPI-12 dan corong KPI-10 |
+| **E2E-04** | Apresiasi dari guru | S0→S1→S6 | label positif, tanpa diteruskan & tanpa SLA, KS tidak bisa memutuskan, guru melihat "Apresiasi diterima", apresiasi tidak dihitung di KPI-11/13 dan backlog |
+| **E2E-05** | Layanan IndoBERT mati | S0→S1 (N0) → L1 (N2)→S2 | aspirasi tetap tersimpan meski layanan 503, KPI-05 "belum terklasifikasi" = 1, PJ melabeli manual, label model tetap kosong, dashboard memakai label PJ |
+| **E2E-06** | Penanganan lewat SLA | S2→S3 (Q1)→S4→(Q2)→(Q3)→S5 (Q5) | batas SLA Kamis 11.00, Rabu = Mendekati SLA, Senin = Lewat SLA di dashboard & antrean, KPI-11 tidak memenuhi target |
+| **E2E-07** | Pagar keamanan | S0→S1→S2 dengan upaya akses ilegal di setiap langkah | riwayat & lampiran milik orang lain 403, pengirim ke area admin 403, KS ke aksi PJ 403, PJ ke aksi KS 403, KS ke Manajemen akun 403, tamu diarahkan ke login |
+
+Catatan E2E-05: di tes, antrean berjalan **sinkron**, sehingga kegagalan job muncul sebagai exception di request yang sama (ditangkap di tes). Yang dibuktikan adalah aspirasi sudah tersimpan sebelum pelabelan dicoba. Perilaku retry 3× dan `failed()` dibuktikan terpisah di `ClassifySentimentTest`/`IndoBertClassifierTest`. Dengan `queue:work` di produksi, siswa tidak melihat error sama sekali.
+
+---
+
+## 9. Temuan dari eksplorasi
+
+| ID | Temuan | Dampak | Saran |
+| --- | --- | --- | --- |
+| **F-1** | `AspirationStatus::allowedNext()` tidak memuat `pending → resolved`, padahal jalur apresiasi (T3, D-18 FINAL) melakukannya. `AcknowledgeAppreciation` mengecek `status === Pending` langsung, bukan `canTransitionTo()`. | Enum tidak lagi jadi sumber kebenaran mesin status (aturan emas PORTAL.md no. 4). Kode lain yang memakai `canTransitionTo()` bisa salah menganggap jalur ini mustahil. | Tambahkan `Resolved` ke `allowedNext()` untuk `Pending`, dengan guard tambahan di action; atau dokumentasikan jalur ini sebagai pengecualian di `domain.md`. |
+| **F-2** | KPI-10 menghitung apresiasi (S6) di tahap corong "Disetujui KS" dan "Diproses", padahal KS tidak pernah menyetujuinya. KPI-11 & KPI-13 sudah mengecualikan apresiasi. | Corong penyelesaian sedikit menyesatkan bila apresiasi banyak. | Keputusan tim: keluarkan apresiasi dari corong, atau tampilkan sebagai cabang tersendiri. |
+| **F-3** | Aksi massal `POST /admin/antrean/aksi-massal` tidak memakai Gate. KS mendapat pesan sukses "0 aspirasi berhasil diperbarui" alih-alih 403, dan tiket yang tidak memenuhi guard dilewati tanpa pemberitahuan. | Membingungkan pengguna, tidak merusak data. | `Gate::authorize` khusus PJ dan laporkan jumlah yang dilewati. |
+| **F-4** | `ClassifySentiment` tidak memeriksa status. Job yang tertunda (mis. layanan mati, lalu retry 10 menit) dapat menimpa `sentiment` setelah tiket sudah diproses atau menjadi apresiasi. | Label asli berubah setelah keputusan dibuat. Label efektif aman bila PJ sudah mengoreksi. | Lewati pelabelan bila `sentiment` sudah terisi atau status bukan `pending`. |
+| **F-5** | Transisi tidak memakai penguncian baris (`lockForUpdate`). Dua request bersamaan pada S1 (teruskan dan apresiasi) bisa sama-sama lolos guard. | Jarang terjadi (satu PJ), tetapi status akhir bisa tidak konsisten. | Kunci baris di dalam transaksi tiap action. |
+| **F-6** | `ApproveAspiration` dan `SubmitAspiration` memakai `now()` dengan `APP_TIMEZONE=UTC` (sudah diketahui). | `created_at` dan `sla_due_at` tergeser 7 jam terhadap WIB. | `APP_TIMEZONE=Asia/Jakarta` (keputusan tim). Tes `KpiConsistencyTest` akan aktif otomatis. |
+| **F-7** | `SetPriority` dan `CorrectCategory` masih boleh di S2 (sudah diteruskan, menunggu KS). | Sesuai kode dan PRD ("cek ulang"), tetapi KS bisa memutuskan berdasarkan data yang baru berubah. | Konfirmasi ke tim apakah perubahan setelah diteruskan diizinkan. |
+| **F-8** | U4 (`belum_aktif → aktif` langsung) melompati langkah pengguna mengatur kata sandi. | Diizinkan kode dan dites, tetapi berbeda dari urutan D-11. | Konfirmasi ke tim. |
+
+---
+
+## 10. Cara menjalankan
+
+```bash
+php artisan test --filter=AspirationTransitionMatrixTest   # matriks SM-1 (99 kasus)
+php artisan test tests/Feature/StateMachine
+php artisan test                                            # seluruh suite
+```
