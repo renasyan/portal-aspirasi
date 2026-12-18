@@ -116,8 +116,9 @@ class DashboardController extends Controller
         $accountSummary = null;
         if (! $isKs) {
             $submitterRoles = [Role::Siswa->value, Role::Ortu->value, Role::Guru->value];
+            // whereHas instead of Spatie's role() scope: role() throws RoleDoesNotExist when a role is not seeded yet.
             $submitters = User::query()
-                ->role($submitterRoles)
+                ->whereHas('roles', fn ($query) => $query->whereIn('name', $submitterRoles))
                 ->get(['id', 'activation_status']);
 
             $totalSubmitters = $submitters->count();
