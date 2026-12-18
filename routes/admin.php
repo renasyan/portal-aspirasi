@@ -6,6 +6,8 @@ use App\Enums\Role;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AspirationReviewController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\KpiDashboardController;
+use App\Http\Controllers\Admin\QueueActionController;
 use App\Http\Controllers\Admin\QueueController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,7 +21,13 @@ Route::prefix('admin')
     ->name('admin.')
     ->group(function (): void {
         Route::get('/', DashboardController::class)->name('beranda');
+        Route::get('/kpi', [KpiDashboardController::class, 'index'])->name('kpi.index');
+        Route::get('/kpi/export/pdf', [KpiDashboardController::class, 'exportPdf'])->name('kpi.export.pdf');
+        Route::get('/kpi/export/csv', [KpiDashboardController::class, 'exportCsv'])->name('kpi.export.csv');
+
         Route::get('/antrean', QueueController::class)->name('queue.index');
+        Route::get('/antrean/ekspor', [QueueActionController::class, 'export'])->name('queue.export');
+        Route::post('/antrean/aksi-massal', [QueueActionController::class, 'bulk'])->name('queue.bulk');
         Route::get('/antrean/{aspiration}', [AspirationReviewController::class, 'show'])->name('aspirations.show');
 
         Route::middleware('role:'.Role::Pj->value)->group(function (): void {
@@ -31,6 +39,8 @@ Route::prefix('admin')
                 ->name('aspirations.priority');
             Route::post('/antrean/{aspiration}/teruskan', [AspirationReviewController::class, 'forward'])
                 ->name('aspirations.forward');
+            Route::post('/antrean/{aspiration}/apresiasi', [AspirationReviewController::class, 'acknowledgeAppreciation'])
+                ->name('aspirations.appreciate');
             Route::post('/antrean/{aspiration}/tindak-lanjut', [AspirationReviewController::class, 'followUp'])
                 ->name('aspirations.follow-up');
             Route::post('/antrean/{aspiration}/selesai', [AspirationReviewController::class, 'resolve'])

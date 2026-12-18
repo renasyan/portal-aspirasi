@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Priority;
+use App\Enums\Sentiment;
 use App\Models\Aspiration;
 use App\Models\Category;
 use App\Models\User;
@@ -104,6 +105,96 @@ it('mendukung filter status, kategori, prioritas, fokus SLA, dan pencarian porta
         ->assertOk()
         ->assertSee($target->ticket_code)
         ->assertDontSee($other->ticket_code);
+
+    Carbon::setTestNow();
+});
+
+it('memisahkan tab Keluhan & Saran dan tab Apresiasi di antrean admin', function (): void {
+    $pj = User::factory()->pj()->create();
+    $category = Category::factory()->create();
+
+    $keluhan = Aspiration::factory()->pending()->create([
+        'category_id' => $category->id,
+        'sentiment' => Sentiment::Negatif,
+        'memo' => 'AC kelas XII RPL 1 mati saat jam pelajaran.',
+    ]);
+
+    $apresiasi = Aspiration::factory()->pending()->create([
+        'category_id' => $category->id,
+        'sentiment' => Sentiment::Positif,
+        'memo' => 'Terima kasih perpustakaan sekolah makin nyaman.',
+    ]);
+
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['type' => 'keluhan']))
+        ->assertOk()
+        ->assertSee($keluhan->ticket_code)
+        ->assertDontSee($apresiasi->ticket_code);
+
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['type' => 'apresiasi']))
+        ->assertOk()
+        ->assertSee($apresiasi->ticket_code)
+        ->assertDontSee($keluhan->ticket_code);
+});
+
+it('mendukung filter cepat kartu ringkasan SOP, aksi massal, simpan posisi, dan ekspor CSV', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-10 10:00:00', 'Asia/Jakarta'));
+
+    $pj = User::factory()->pj()->create(['name' => 'Budi Santoso']);
+    $siswa = User::factory()->siswa()->create(['name' => 'Rahasia Pengirim Uji']);
+    $category = Category::factory()->create(['name' => 'Fasilitas dan Infrastruktur']);
+
+    $reviewTicket = Aspiration::factory()->pending()->create([
+        'user_id' => $siswa->id,
+        'category_id' => $category->id,
+        'forwarded_at' => null,
+        'created_at' => now()->subHours(2),
+        'memo' => 'Kursi ruang kelas perlu diperbaiki.',
+    ]);
+
+    $validationTicket = Aspiration::factory()->forwarded()->create([
+        'category_id' => $category->id,
+        'forwarded_at' => now()->subHours(2),
+        'memo' => 'AC Lab RPL 1 perlu validasi Kepala Sekolah.',
+    ]);
+
+    // Filter cepat SOP: Menunggu cek ulang & Menunggu validasi
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['quick' => 'review']))
+        ->assertOk()
+        ->assertSee($reviewTicket->ticket_code)
+        ->assertDontSee($validationTicket->ticket_code);
+
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['quick' => 'validation']))
+        ->assertOk()
+        ->assertSee($validationTicket->ticket_code)
+        ->assertDontSee($reviewTicket->ticket_code);
+
+    // Posisi filter tersimpan saat kembali dari detail
+    $this->actingAs($pj)
+        ->get(route('admin.aspirations.show', $validationTicket))
+        ->assertOk()
+        ->assertSee('quick=validation', false);
+
+    // Aksi massal tetapkan prioritas (khusus PJ)
+    $this->actingAs($pj)
+        ->post(route('admin.queue.bulk'), [
+            'ids' => [$reviewTicket->id],
+            'action' => 'priority',
+            'priority' => Priority::Tinggi->value,
+        ])
+        ->assertRedirect();
+
+    expect($reviewTicket->refresh()->priority)->toBe(Priority::Tinggi);
+
+    // Ekspor CSV
+    $export = $this->actingAs($pj)
+        ->get(route('admin.queue.export', ['quick' => 'review']));
+
+    $export->assertOk();
+    expect($export->headers->get('content-disposition'))->toContain('antrean-aspirasi-');
 
     Carbon::setTestNow();
 });

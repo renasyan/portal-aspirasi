@@ -84,10 +84,10 @@
         <section class="flex flex-col gap-[16px] md:flex-row md:items-end md:justify-between">
             <div>
                 <h1 class="flex flex-wrap items-baseline gap-[8px]">
-                    <span class="text-[28px] font-extrabold leading-[35px] tracking-[-0.7px] text-[#020617]">
+                    <span class="text-[28px] font-extrabold leading-[32px] tracking-[-0.7px] text-[#020617]">
                         {{ __('accounts.heading_prefix') }}
                     </span>
-                    <span class="-rotate-1 font-display text-[34px] font-bold leading-[38px] tracking-[-0.7px] text-[#c2410c]">
+                    <span class="-rotate-1 font-display text-[34px] font-bold leading-[34px] tracking-[-0.7px] text-[#c2410c]">
                         {{ __('accounts.heading_accent') }}
                     </span>
                 </h1>
@@ -112,7 +112,7 @@
                     <button
                         type="submit"
                         @disabled($summary['belum_aktif'] === 0)
-                        class="inline-flex h-[44px] items-center gap-[8px] rounded-[12px] bg-[#f97316] px-[16px] text-[12px] font-extrabold leading-[16px] text-[#0f172a] shadow-[0_8px_16px_-6px_rgba(249,115,22,0.45)] transition hover:bg-[#ea580c] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="inline-flex h-[44px] items-center gap-[8px] rounded-[12px] bg-[#f97316] px-[16px] text-[12px] font-extrabold leading-[16px] text-[#0f172a] shadow-[0_8px_16px_-6px_rgba(249,115,22,0.45)] transition hover:bg-[#ea580c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <x-heroicon-o-paper-airplane class="size-[16px]" />
                         <span>{{ __('accounts.btn_send_all_codes', ['count' => $summary['belum_aktif']]) }}</span>
