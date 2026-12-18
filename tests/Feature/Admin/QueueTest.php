@@ -199,6 +199,38 @@ it('mendukung filter cepat kartu ringkasan SOP, aksi massal, simpan posisi, dan 
     Carbon::setTestNow();
 });
 
+it('menampilkan kolom tanggal masuk dan mendukung pengurutan terbaru di antrean admin', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-10 14:00:00', 'Asia/Jakarta'));
+
+    $pj = User::factory()->pj()->create();
+    $category = Category::factory()->create();
+
+    $older = Aspiration::factory()->pending()->create([
+        'category_id' => $category->id,
+        'created_at' => Carbon::parse('2026-11-08 09:15:00', 'Asia/Jakarta')->utc(),
+        'memo' => 'Aspirasi lebih lama.',
+    ]);
+
+    $newer = Aspiration::factory()->pending()->create([
+        'category_id' => $category->id,
+        'created_at' => Carbon::parse('2026-11-10 13:45:00', 'Asia/Jakarta')->utc(),
+        'memo' => 'Aspirasi lebih baru.',
+    ]);
+
+    $this->actingAs($pj)
+        ->get(route('admin.queue.index', ['sort' => 'date', 'dir' => 'desc']))
+        ->assertOk()
+        ->assertSee('Tanggal masuk')
+        ->assertSee('10 Nov 2026')
+        ->assertSee('13.45 WIB')
+        ->assertSeeInOrder([
+            $newer->ticket_code,
+            $older->ticket_code,
+        ]);
+
+    Carbon::setTestNow();
+});
+
 it('menolak akses antrean admin untuk pengirim', function (): void {
     $siswa = User::factory()->siswa()->create();
 

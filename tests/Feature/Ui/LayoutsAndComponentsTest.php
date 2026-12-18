@@ -67,7 +67,7 @@ it('merender layout admin untuk PJ dengan menu Manajemen akun tanpa menu Pengatu
         ->assertDontSee('figma.com/api/mcp/asset', false);
 });
 
-it('merender layout admin untuk KS dengan menu Pengaturan tanpa menu Manajemen akun', function (): void {
+it('merender layout admin untuk KS tanpa menu Manajemen akun maupun Pengaturan', function (): void {
     $ks = User::factory()->ks()->create(['name' => 'Drs. Ahmad Fauzi']);
 
     $response = $this->actingAs($ks)->get('/admin');
@@ -78,14 +78,14 @@ it('merender layout admin untuk KS dengan menu Pengaturan tanpa menu Manajemen a
         ->assertSee(__('portal.nav_admin_home'))
         ->assertSee(__('portal.nav_admin_queue'))
         ->assertSee(__('portal.nav_admin_kpi'))
-        ->assertSee(__('portal.menu_policy'))
-        ->assertSee(__('portal.nav_admin_settings'))
         ->assertSee('Drs. Ahmad Fauzi')
         ->assertSee(__('portal.role_ks'))
         ->assertSeeText('KS')
         ->assertSee(__('portal.logout'))
         ->assertDontSee(__('portal.nav_admin_accounts'))
         ->assertDontSee(__('portal.menu_management'))
+        ->assertDontSee(__('portal.menu_policy'))
+        ->assertDontSee(__('portal.nav_admin_settings'))
         ->assertDontSee('figma.com/api/mcp/asset', false);
 });
 
