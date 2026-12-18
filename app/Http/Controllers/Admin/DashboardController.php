@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\ActivationStatus;
 use App\Enums\AspirationStatus;
 use App\Enums\Role;
-use App\Enums\Sentiment;
 use App\Http\Controllers\Controller;
 use App\Models\Aspiration;
 use App\Models\User;
@@ -60,45 +59,56 @@ class DashboardController extends Controller
             ->filter(fn (Aspiration $a): bool => in_array($a->status, [AspirationStatus::Approved, AspirationStatus::InProgress], true))
             ->count();
 
-        $slaAttentionCount = $evaluated
+        $slaUrgentAll = $evaluated
             ->filter(fn (array $item): bool => $item['sla']->isNearOrOverdue())
-            ->count();
-
-        /** @var Collection<int, array{aspiration: Aspiration, sla: SlaStatus}> $filtered */
-        $filtered = match ($filter) {
-            'review' => $evaluated->filter(
-                fn (array $item): bool => $item['aspiration']->status === AspirationStatus::Pending
-                    && $item['aspiration']->forwarded_at === null
-            ),
-            'validation' => $evaluated->filter(
-                fn (array $item): bool => $item['aspiration']->status === AspirationStatus::Pending
-                    && $item['aspiration']->forwarded_at !== null
-            ),
-            'sla' => $evaluated->filter(fn (array $item): bool => $item['sla']->isNearOrOverdue()),
-            default => $evaluated,
-        };
-
-        $priorityItems = $filtered->take(5)->values();
-
-        // Top active categories (max 4)
-        $topCategories = $activeAspirations
-            ->filter(fn (Aspiration $a): bool => $a->category !== null)
-            ->groupBy('category_id')
-            ->map(fn (Collection $group): array => [
-                'id' => $group->first()->category_id,
-                'name' => $group->first()->category->name,
-                'count' => $group->count(),
-            ])
-            ->sortByDesc('count')
-            ->take(4)
             ->values();
 
-        // Active sentiment breakdown
-        $activeSentiments = [
-            'negatif' => $activeAspirations->filter(fn (Aspiration $a): bool => $a->effectiveSentiment() === Sentiment::Negatif)->count(),
-            'netral' => $activeAspirations->filter(fn (Aspiration $a): bool => $a->effectiveSentiment() === Sentiment::Netral)->count(),
-            'positif' => $activeAspirations->filter(fn (Aspiration $a): bool => $a->effectiveSentiment() === Sentiment::Positif)->count(),
-        ];
+        $slaOverdueAll = $evaluated
+            ->filter(fn (array $item): bool => $item['sla']->isOverdue())
+            ->values();
+
+        $slaAttentionCount = $slaUrgentAll->count();
+        $overdueSlaCount = $slaOverdueAll->count();
+        $urgentSlaItems = $slaOverdueAll->take(6)->values();
+
+        $timezone = (string) config('aspirasi.timezone', 'Asia/Jakarta');
+        $todayStart = now($timezone)->startOfDay();
+
+        $todayCount = Aspiration::query()
+            ->where('created_at', '>=', $todayStart->copy()->utc())
+            ->count();
+
+        /** @var Collection<int, array{aspiration: Aspiration, sla: SlaStatus}> $latestItems */
+        $latestItems = match ($filter) {
+            'review' => $evaluated
+                ->filter(
+                    fn (array $item): bool => $item['aspiration']->status === AspirationStatus::Pending
+                        && $item['aspiration']->forwarded_at === null
+                )
+                ->sortByDesc(fn (array $item): int => $item['aspiration']->created_at?->getTimestamp() ?? 0)
+                ->take(6)
+                ->values(),
+            'validation' => $evaluated
+                ->filter(
+                    fn (array $item): bool => $item['aspiration']->status === AspirationStatus::Pending
+                        && $item['aspiration']->forwarded_at !== null
+                )
+                ->sortByDesc(fn (array $item): int => $item['aspiration']->created_at?->getTimestamp() ?? 0)
+                ->take(6)
+                ->values(),
+            'sla' => $slaUrgentAll->take(6)->values(),
+            default => Aspiration::query()
+                ->with(['user.roles', 'category'])
+                ->latest('created_at')
+                ->latest('id')
+                ->take(6)
+                ->get()
+                ->map(fn (Aspiration $aspiration): array => [
+                    'aspiration' => $aspiration,
+                    'sla' => SlaStatus::for($aspiration),
+                ])
+                ->values(),
+        };
 
         // Service health: SLA compliance on resolved aspirations (excluding pure appreciation per D-18)
         $resolvedAspirations = Aspiration::query()
@@ -140,10 +150,12 @@ class DashboardController extends Controller
             'validationCount' => $validationCount,
             'followUpCount' => $followUpCount,
             'slaAttentionCount' => $slaAttentionCount,
+            'overdueSlaCount' => $overdueSlaCount,
             'activeFilter' => $filter,
-            'priorityItems' => $priorityItems,
-            'topCategories' => $topCategories,
-            'activeSentiments' => $activeSentiments,
+            'latestItems' => $latestItems,
+            'urgentSlaItems' => $urgentSlaItems,
+            'todayCount' => $todayCount,
+            'todayStart' => $todayStart,
             'resolvedTotal' => $resolvedTotal,
             'resolvedOnTime' => $resolvedOnTime,
             'slaComplianceRate' => $slaComplianceRate,

@@ -306,9 +306,9 @@
             @if (! $hideMobileBottomNav)
                 <nav
                     aria-label="{{ __('portal.aria_bottom_nav') }}"
-                    class="fixed bottom-0 left-1/2 z-30 h-[73px] w-full max-w-[390px] -translate-x-1/2 border-t border-slate-200/90 bg-white/95 px-[16px] pb-[12px] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-[12px] lg:hidden"
+                    class="fixed bottom-0 left-0 right-0 z-30 h-[73px] w-full border-t border-slate-200/90 bg-white/95 px-[16px] pb-[12px] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-[12px] lg:hidden"
                 >
-                    <div class="grid h-[60px] grid-cols-3">
+                    <div class="mx-auto grid h-[60px] w-full max-w-[390px] grid-cols-3">
                         @foreach ($navItems as $item)
                             @if ($item['key'] === 'create')
                                 <a

@@ -102,6 +102,36 @@ it('menyaring daftar prioritas beranda sesuai filter yang dipilih', function ():
     Carbon::setTestNow();
 });
 
+it('menampilkan bagian aspirasi terbaru dan hitungan masuk hari ini di beranda', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-10 14:00:00', 'Asia/Jakarta'));
+
+    $pj = User::factory()->pj()->create();
+
+    $yesterday = Aspiration::factory()->resolved()->create([
+        'category_id' => $this->category->id,
+        'memo' => 'Aspirasi yang masuk kemarin sore.',
+        'created_at' => Carbon::parse('2026-11-09 16:00:00', 'Asia/Jakarta')->utc(),
+    ]);
+
+    $todayNewest = Aspiration::factory()->pending()->create([
+        'category_id' => $this->category->id,
+        'memo' => 'Aspirasi paling baru hari ini.',
+        'created_at' => Carbon::parse('2026-11-10 13:30:00', 'Asia/Jakarta')->utc(),
+    ]);
+
+    $this->actingAs($pj)
+        ->get(route('admin.beranda'))
+        ->assertOk()
+        ->assertSee('Aspirasi terbaru')
+        ->assertSee('1 masuk hari ini')
+        ->assertSeeInOrder([
+            $todayNewest->ticket_code,
+            $yesterday->ticket_code,
+        ]);
+
+    Carbon::setTestNow();
+});
+
 it('menolak akses beranda admin untuk peran pengirim', function (): void {
     $siswa = User::factory()->siswa()->create();
 
