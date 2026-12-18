@@ -344,45 +344,93 @@
                     @endforelse
                 </div>
             </section>
-
-            {{-- Cara Kerja Aspirasi (Mobile Only, di bawah riwayat) --}}
-            <section
-                aria-label="{{ __('portal.how_it_works_title') }}"
-                class="rounded-[16px] border border-slate-200/90 bg-white p-[16px] shadow-[0_2px_5px_rgba(15,23,42,0.03)] lg:hidden"
-            >
-                <h2 class="text-[13.5px] font-extrabold text-[#020617]">
-                    {{ __('portal.how_it_works_title') }}
-                </h2>
-                <ol class="mt-[12px] space-y-[10px]">
-                    <li class="flex items-start gap-[10px]">
-                        <span class="flex size-[28px] shrink-0 items-center justify-center rounded-[8px] border border-[#fed7aa] bg-[#fff7ed] text-[#c2410c]">
-                            <x-heroicon-o-pencil-square class="size-[15px]" />
-                        </span>
-                        <div class="min-w-0">
-                            <p class="text-[12.5px] font-bold text-[#0f172a]">{{ __('portal.how_it_works_step_1_title') }}</p>
-                            <p class="text-[12px] font-medium leading-[17px] text-[#475569]">{{ __('portal.how_it_works_step_1_desc') }}</p>
-                        </div>
-                    </li>
-                    <li class="flex items-start gap-[10px]">
-                        <span class="flex size-[28px] shrink-0 items-center justify-center rounded-[8px] border border-[#bae6fd] bg-[#f0f9ff] text-[#0369a1]">
-                            <x-heroicon-o-clock class="size-[15px]" />
-                        </span>
-                        <div class="min-w-0">
-                            <p class="text-[12.5px] font-bold text-[#0f172a]">{{ __('portal.how_it_works_step_2_title') }}</p>
-                            <p class="text-[12px] font-medium leading-[17px] text-[#475569]">{{ __('portal.how_it_works_step_2_desc') }}</p>
-                        </div>
-                    </li>
-                    <li class="flex items-start gap-[10px]">
-                        <span class="flex size-[28px] shrink-0 items-center justify-center rounded-[8px] border border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]">
-                            <x-heroicon-o-check-badge class="size-[15px]" />
-                        </span>
-                        <div class="min-w-0">
-                            <p class="text-[12.5px] font-bold text-[#0f172a]">{{ __('portal.how_it_works_step_3_title') }}</p>
-                            <p class="text-[12px] font-medium leading-[17px] text-[#475569]">{{ __('portal.how_it_works_step_3_desc') }}</p>
-                        </div>
-                    </li>
-                </ol>
-            </section>
         </div>
+    </div>
+
+    {{-- Cara Kerja Aspirasi (Mobile Only: tombol ? melayang kanan bawah di atas bottom bar + pop-up) --}}
+    <div
+        x-data="{ open: false }"
+        x-on:keydown.escape.window="open = false"
+        class="fixed bottom-[88px] right-4 z-30 lg:hidden"
+    >
+        <button
+            type="button"
+            x-on:click="open = true"
+            :aria-expanded="open.toString()"
+            aria-haspopup="dialog"
+            aria-label="{{ __('portal.how_it_works_title') }}"
+            title="{{ __('portal.how_it_works_title') }}"
+            class="flex size-10 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[#475569] shadow-[0_6px_18px_rgba(15,23,42,0.12)] transition hover:border-[#fed7aa] hover:bg-[#fff7ed] hover:text-[#c2410c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+        >
+            <x-heroicon-o-question-mark-circle class="size-[20px]" />
+        </button>
+
+        <template x-teleport="body">
+            <div
+                x-show="open"
+                x-cloak
+                x-transition.opacity.duration.150ms
+                x-on:click.self="open = false"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="how-it-works-modal-title"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px] lg:hidden"
+            >
+                <div
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-150"
+                    x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+                    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-100"
+                    x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+                    class="w-full max-w-[360px] rounded-[18px] border border-slate-200/90 bg-white p-5 shadow-[0_20px_40px_rgba(15,23,42,0.18)]"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 id="how-it-works-modal-title" class="text-[14px] font-extrabold text-[#020617]">
+                            {{ __('portal.how_it_works_title') }}
+                        </h2>
+                        <button
+                            type="button"
+                            x-on:click="open = false"
+                            aria-label="Tutup"
+                            class="inline-flex size-8 items-center justify-center rounded-[8px] text-[#64748b] transition hover:bg-slate-100 hover:text-[#0f172a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                        >
+                            <x-heroicon-o-x-mark class="size-[18px]" />
+                        </button>
+                    </div>
+
+                    <ol class="mt-3.5 space-y-3">
+                        <li class="flex items-start gap-[10px]">
+                            <span class="flex size-[28px] shrink-0 items-center justify-center rounded-[8px] border border-[#fed7aa] bg-[#fff7ed] text-[#c2410c]">
+                                <x-heroicon-o-pencil-square class="size-[15px]" />
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-[12.5px] font-bold text-[#0f172a]">{{ __('portal.how_it_works_step_1_title') }}</p>
+                                <p class="text-[12px] font-medium leading-[17px] text-[#475569]">{{ __('portal.how_it_works_step_1_desc') }}</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-[10px]">
+                            <span class="flex size-[28px] shrink-0 items-center justify-center rounded-[8px] border border-[#bae6fd] bg-[#f0f9ff] text-[#0369a1]">
+                                <x-heroicon-o-clock class="size-[15px]" />
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-[12.5px] font-bold text-[#0f172a]">{{ __('portal.how_it_works_step_2_title') }}</p>
+                                <p class="text-[12px] font-medium leading-[17px] text-[#475569]">{{ __('portal.how_it_works_step_2_desc') }}</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-[10px]">
+                            <span class="flex size-[28px] shrink-0 items-center justify-center rounded-[8px] border border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]">
+                                <x-heroicon-o-check-badge class="size-[15px]" />
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-[12.5px] font-bold text-[#0f172a]">{{ __('portal.how_it_works_step_3_title') }}</p>
+                                <p class="text-[12px] font-medium leading-[17px] text-[#475569]">{{ __('portal.how_it_works_step_3_desc') }}</p>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </template>
     </div>
 </x-pengirim-layout>

@@ -145,7 +145,7 @@
 
             {{-- Desktop SLA & Transparency Points --}}
             <div class="mt-8 hidden w-full max-w-[420px] space-y-3 lg:block">
-                <div class="flex items-start gap-3 rounded-[14px] border border-[#99f6e4] bg-[#f0fdfa] p-3.5">
+                <div class="flex items-start gap-3 rounded-[14px] border border-[#99f6e4] bg-white p-3.5">
                     <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[10px] border border-[#99f6e4] bg-white text-[#0f766e]">
                         <x-heroicon-o-clock class="size-[17px]" />
                     </span>
@@ -157,12 +157,12 @@
                     </div>
                 </div>
 
-                <div class="flex items-start gap-3 rounded-[14px] border border-slate-200/80 bg-white/85 p-3.5">
+                <div class="flex items-start gap-3 rounded-[14px] border border-[#fed7aa] bg-white p-3.5">
                     <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[10px] border border-[#fed7aa] bg-[#fff7ed] text-[#c2410c]">
                         <x-heroicon-o-document-check class="size-[17px]" />
                     </span>
                     <div>
-                        <p class="text-[13px] font-bold text-[#020617]">Transparan dengan bukti selesai</p>
+                        <p class="text-[13px] font-bold text-[#c2410c]">Transparan dengan bukti selesai</p>
                         <p class="mt-0.5 text-[12px] font-medium leading-[18px] text-[#475569]">
                             Setiap aspirasi mendapat kode tiket dan riwayat tindak lanjut yang bisa dipantau kapan saja.
                         </p>
