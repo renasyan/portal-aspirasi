@@ -213,3 +213,22 @@ it('menolak semua transisi ilegal dan pemisahan wewenang PJ vs KS', function ():
 
     expect($rejected->refresh()->status)->toBe(AspirationStatus::Rejected);
 });
+
+it('merender halaman detail aspirasi pending belum diteruskan untuk PJ dengan pilihan prioritas SLA', function (): void {
+    $pj = User::factory()->pj()->create();
+    $aspiration = Aspiration::factory()->pending()->create([
+        'sentiment' => null,
+        'priority_suggested' => null,
+        'priority' => null,
+        'forwarded_at' => null,
+    ]);
+
+    $this->actingAs($pj)
+        ->get(route('admin.aspirations.show', $aspiration))
+        ->assertOk()
+        ->assertSee($aspiration->ticket_code)
+        ->assertSee(__('admin.priority_tinggi'))
+        ->assertSee(__('admin.priority_sedang'))
+        ->assertSee(__('admin.priority_rendah'))
+        ->assertSee(__('admin.stage_1_forward_button'));
+});

@@ -159,6 +159,17 @@ return [
     'flash_rejected' => 'Aspirasi ditolak dengan alasan resmi.',
     'flash_followup_recorded' => 'Catatan tindak lanjut berhasil disimpan.',
     'flash_resolved' => 'Aspirasi ditandai Selesai Dieksekusi dengan bukti penyelesaian.',
+    'flash_appreciated' => 'Aspirasi positif berhasil dicatat sebagai Apresiasi dan dibalas ke pengirim.',
+
+    // Apresiasi cepat (D-18)
+    'appreciation_kicker' => 'Jalur cepat aspirasi positif',
+    'appreciation_title' => 'Catat sebagai Apresiasi',
+    'appreciation_desc' => 'Jika aspirasi ini murni berupa apresiasi atau ucapan terima kasih (tanpa keluhan yang perlu diperbaiki), Anda dapat langsung mencatat dan membalasnya tanpa meneruskan ke Kepala Sekolah dan tanpa unggah bukti fisik.',
+    'appreciation_note_label' => 'Balasan ucapan terima kasih untuk pengirim',
+    'appreciation_note_default' => 'Terima kasih atas apresiasi dan dukungan yang diberikan kepada SMK IT Baitul Aziz.',
+    'appreciation_button' => 'Catat sebagai Apresiasi',
+    'appreciation_done_kicker' => 'Dicatat sebagai Apresiasi',
+    'appreciation_done_title' => 'Apresiasi diterima dan dibalas Unit PJ',
 
     'log_sentiment_corrected' => 'Sentimen dikoreksi dari :from menjadi :to.',
     'log_category_corrected' => 'Kategori diubah dari :from menjadi :to.',
@@ -177,4 +188,6 @@ return [
     'err_invalid_transition' => 'Transisi status aspirasi tidak diizinkan.',
     'err_category_invalid_for_role' => 'Kategori tidak berlaku untuk peran pengirim aspirasi ini.',
     'err_evidence_required' => 'Bukti fisik penyelesaian wajib diunggah sebelum menutup aspirasi.',
+    'err_appreciation_must_be_positive' => 'Hanya aspirasi bersentimen Positif yang dapat dicatat sebagai Apresiasi.',
+    'err_appreciation_note_required' => 'Tuliskan balasan ucapan terima kasih singkat untuk pengirim.',
 ];

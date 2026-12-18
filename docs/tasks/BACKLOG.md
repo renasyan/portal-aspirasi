@@ -45,3 +45,4 @@ Format: `T-xx` · model disarankan · kriteria terima. Kerjakan berurutan per mi
 - [ ] **T-25** · Rating kepuasan 1–5 di Detail riwayat + KPI-14 — **menunggu DECISIONS D-08** (SOP Tabel 7.3: cara pengukuran ditetapkan bersama sekolah).
 - [ ] **T-26** · Penyesuaian rumus KPI-13 — **menunggu DECISIONS D-09** (saat ini pakai rumus & target 95% SOP Tabel 7.4).
 - [x] ~~**T-27** · Ringkasan KPI untuk pengirim (SOP Bab 3)~~ — **ditutup/tidak diperlukan (DECISIONS D-15 SELARAS dengan SOP Nov 2026 Tabel 3.1).**
+- [x] **T-28** · Jalur cepat "Catat sebagai Apresiasi" untuk aspirasi `Positif` murni oleh PJ (tanpa validasi KS & tanpa wajib bukti fisik, plus pengecualian di KPI-09/11/13) — **FINAL (DECISIONS D-18)**.

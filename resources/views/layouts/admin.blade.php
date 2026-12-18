@@ -31,7 +31,7 @@
             {{-- Desktop & mobile drawer sidebar --}}
             <aside
                 :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-                class="fixed inset-y-0 left-0 z-40 flex w-[264px] shrink-0 flex-col justify-between border-r border-slate-200/80 bg-white transition-transform duration-200 ease-out lg:static lg:z-auto"
+                class="fixed inset-y-0 left-0 z-40 flex w-[264px] shrink-0 flex-col justify-between border-r border-slate-200/80 bg-white transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:z-auto lg:h-screen"
             >
                 <div class="flex flex-1 flex-col overflow-y-auto">
                     {{-- Brand Header --}}
@@ -168,14 +168,14 @@
 
             {{-- Main content column --}}
             <div class="flex min-w-0 flex-1 flex-col">
-                <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center border-b border-slate-200/70 bg-white/85 backdrop-blur-[4px]">
-                    <div class="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-[16px] px-[24px]">
+                <header class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center border-b border-slate-200/80 bg-white/90 backdrop-blur-[6px]">
+                    <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-[16px] px-[20px] sm:px-[24px] lg:px-[32px]">
                         <div class="flex min-w-0 flex-1 items-center gap-[10px]">
                             <button
                                 type="button"
                                 @click="sidebarOpen = !sidebarOpen"
                                 aria-label="{{ __('portal.aria_open_menu') }}"
-                                class="inline-flex h-[44px] shrink-0 items-center gap-[8px] rounded-[12px] border border-slate-200/90 bg-white px-[14px] text-[14px] font-bold leading-[20px] text-[#1e293b] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 lg:hidden"
+                                class="inline-flex h-[44px] shrink-0 items-center gap-[8px] rounded-[12px] border border-slate-200 bg-white px-[14px] text-[14px] font-bold leading-[20px] text-[#1e293b] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 lg:hidden"
                             >
                                 <x-heroicon-o-bars-3 class="size-[20px]" />
                                 <span>{{ __('portal.topbar_menu') }}</span>
@@ -184,18 +184,23 @@
                             @isset($topbarSearch)
                                 {{ $topbarSearch }}
                             @else
-                                <div class="relative w-full max-w-[360px]">
+                                <form
+                                    method="GET"
+                                    action="{{ \Illuminate\Support\Facades\Route::has('admin.queue.index') ? route('admin.queue.index') : '#' }}"
+                                    class="relative w-full max-w-[420px]"
+                                >
                                     <x-heroicon-o-magnifying-glass
                                         class="pointer-events-none absolute left-[14px] top-1/2 size-[16px] -translate-y-1/2 text-[#64748b]"
                                     />
                                     <input
                                         type="search"
                                         name="q"
+                                        value="{{ request('q') }}"
                                         placeholder="{{ __('portal.topbar_search_placeholder') }}"
                                         aria-label="{{ __('portal.topbar_search_placeholder') }}"
-                                        class="h-[44px] w-full rounded-[12px] border border-slate-200/90 bg-white pl-[40px] pr-[16px] text-[14px] font-medium text-[#0f172a] placeholder:text-[#64748b] focus:border-[#f97316] focus:outline-none focus:ring-2 focus:ring-[#f97316]/20"
+                                        class="h-[44px] w-full rounded-[12px] border border-slate-200 bg-slate-50/70 pl-[40px] pr-[16px] text-[14px] font-medium text-[#0f172a] placeholder:text-[#64748b] transition focus:border-[#f97316] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#f97316]/20"
                                     />
-                                </div>
+                                </form>
                             @endisset
                         </div>
 
@@ -206,7 +211,7 @@
                                 <button
                                     type="button"
                                     aria-label="{{ __('portal.aria_admin_notifications') }}"
-                                    class="relative inline-flex size-[44px] items-center justify-center rounded-[12px] border border-slate-200/90 bg-white text-[#1e293b] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                                    class="relative inline-flex size-[44px] items-center justify-center rounded-[12px] border border-slate-200 bg-white text-[#1e293b] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
                                 >
                                     <x-heroicon-o-bell class="size-[20px]" />
                                 </button>
@@ -215,7 +220,7 @@
                     </div>
                 </header>
 
-                <main class="mx-auto w-full max-w-[1120px] flex-1 p-[24px]">
+                <main class="mx-auto w-full max-w-[1440px] flex-1 px-[20px] py-[24px] sm:px-[24px] lg:px-[32px] lg:py-[28px]">
                     {{ $slot }}
                 </main>
             </div>

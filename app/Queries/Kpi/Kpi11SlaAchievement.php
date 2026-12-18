@@ -44,6 +44,7 @@ final class Kpi11SlaAchievement extends KpiQuery
     {
         $resolved = $filter->query()
             ->where('status', AspirationStatus::Resolved->value)
+            ->where('is_appreciation', false)
             ->whereNotNull('resolved_at')
             ->with('category:id,name')
             ->get(['id', 'ticket_code', 'category_id', 'priority', 'sla_due_at', 'resolved_at']);
