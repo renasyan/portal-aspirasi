@@ -59,9 +59,9 @@ Route::prefix('admin')
             ->name('accounts.')
             ->group(function (): void {
                 Route::get('/', [AccountController::class, 'index'])->name('index');
+                Route::post('/', [AccountController::class, 'store'])->name('store');
+                Route::get('/template-csv', [AccountController::class, 'template'])->name('template');
                 Route::post('/import', [AccountController::class, 'import'])->name('import');
                 Route::patch('/{user}/email', [AccountController::class, 'updateEmail'])->name('email');
-                Route::post('/send-code', [AccountController::class, 'sendCode'])->name('send-code');
-                Route::post('/activate', [AccountController::class, 'activate'])->name('activate');
             });
     });

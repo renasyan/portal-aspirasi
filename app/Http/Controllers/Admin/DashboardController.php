@@ -123,13 +123,11 @@ class DashboardController extends Controller
 
             $totalSubmitters = $submitters->count();
             $activeSubmitters = $submitters->where('activation_status', ActivationStatus::Aktif)->count();
-            $waitingSubmitters = $submitters->where('activation_status', ActivationStatus::MenungguAktivasi)->count();
             $inactiveSubmitters = $submitters->where('activation_status', ActivationStatus::BelumAktif)->count();
 
             $accountSummary = [
                 'total' => $totalSubmitters,
                 'aktif' => $activeSubmitters,
-                'menunggu' => $waitingSubmitters,
                 'belum_aktif' => $inactiveSubmitters,
                 'rate' => $totalSubmitters > 0 ? round(($activeSubmitters / $totalSubmitters) * 100, 1) : 0.0,
             ];

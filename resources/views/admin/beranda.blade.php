@@ -161,11 +161,7 @@
                             <span class="text-[12px] font-semibold text-[#64748b]">target ≥ 75%</span>
                         </p>
                         <p class="mt-2 text-[12px] font-medium leading-[16px] text-[#64748b]">
-                            @if ($accountSummary['menunggu'] > 0)
-                                {{ $accountSummary['menunggu'] }} akun menunggu diaktifkan
-                            @else
-                                {{ $accountSummary['aktif'] }} dari {{ $accountSummary['total'] }} akun aktif
-                            @endif
+                            {{ $accountSummary['aktif'] }} dari {{ $accountSummary['total'] }} akun aktif
                         </p>
                     </div>
                 </a>

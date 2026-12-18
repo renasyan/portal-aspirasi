@@ -8,5 +8,4 @@ return [
     'throttled' => 'Harap tunggu sebelum mencoba lagi.',
     'token' => 'Token atur ulang kata sandi tidak valid atau sudah kedaluwarsa.',
     'user' => 'Kami tidak dapat menemukan akun dengan alamat email tersebut.',
-    'activation_submitted' => 'Kata sandi berhasil disimpan. Akun sedang diproses sekolah untuk aktivasi.',
 ];
