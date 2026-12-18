@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'rejection_note',
     'sla_due_at',
     'resolved_at',
+    'is_appreciation',
 ])]
 class Aspiration extends Model
 {
@@ -58,6 +59,7 @@ class Aspiration extends Model
             'rejection_reason' => RejectionReason::class,
             'sla_due_at' => 'datetime',
             'resolved_at' => 'datetime',
+            'is_appreciation' => 'boolean',
         ];
     }
 

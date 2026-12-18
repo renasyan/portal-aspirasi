@@ -7,18 +7,18 @@
     'tone' => 'default',
 ])
 
-<article {{ $attributes->merge(['class' => 'flex flex-col gap-[8px] rounded-[18px] border border-[#f1ebe3] bg-white px-[22px] py-[20px] shadow-[0px_2px_10px_0px_rgba(102,64,26,0.06)]']) }}>
-    <p class="text-[11px] font-bold text-[#f47c20]">{{ $code }}</p>
-    <h3 class="text-[13.5px] font-bold leading-[1.3] text-[#1f1f1f]">{{ $title }}</h3>
+<article {{ $attributes->merge(['class' => 'flex flex-col gap-[8px] rounded-[14px] border border-slate-200/90 bg-white px-[20px] py-[18px]']) }}>
+    <p class="font-mono text-[11px] font-bold text-[#c2410c]">{{ $code }}</p>
+    <h3 class="text-[13.5px] font-bold leading-[1.3] text-[#020617]">{{ $title }}</h3>
     <p class="flex items-baseline gap-[5px]">
         <span @class([
-            'text-[32px] font-extrabold leading-none',
-            'text-[#1f1f1f]' => $tone === 'default',
-            'text-[#e03a3a]' => $tone === 'danger',
-            'text-[#2fa356]' => $tone === 'success',
+            'tabular-nums text-[30px] font-extrabold leading-none tracking-[-0.6px]',
+            'text-[#020617]' => $tone === 'default',
+            'text-[#be123c]' => $tone === 'danger',
+            'text-[#047857]' => $tone === 'success',
         ])>{{ $value }}</span>
         @if ($unit)
-            <span class="text-[12px] font-medium text-[#6f6f6f]">{{ $unit }}</span>
+            <span class="text-[12px] font-medium text-[#475569]">{{ $unit }}</span>
         @endif
     </p>
     {{ $slot }}

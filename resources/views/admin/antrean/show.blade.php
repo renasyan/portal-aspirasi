@@ -39,12 +39,12 @@
 @endphp
 
 <x-admin-layout :title="__('admin.detail_title').' #'.$aspiration->ticket_code" active-nav="antrean">
-    <section class="mx-auto max-w-[820px] space-y-[18px]">
+    <section class="space-y-[18px]">
         {{-- Top Bar: Back + Timestamp --}}
         <div class="flex flex-wrap items-center justify-between gap-[10px]">
             <a
-                href="{{ route('admin.queue.index') }}"
-                class="inline-flex h-[38px] items-center gap-[6px] rounded-[10px] border border-slate-200/90 bg-white px-[14px] text-[13px] font-bold text-[#1e293b] transition hover:bg-slate-50"
+                href="{{ session('admin.queue.last_url', route('admin.queue.index')) }}"
+                class="inline-flex h-[38px] items-center gap-[6px] rounded-[10px] border border-slate-200 bg-white px-[14px] text-[13px] font-bold text-[#1e293b] transition hover:border-slate-300 hover:bg-slate-50"
             >
                 <x-heroicon-o-chevron-left class="size-[16px]" />
                 <span>{{ __('admin.detail_back_queue') }}</span>
@@ -71,6 +71,9 @@
                 </ul>
             </div>
         @endif
+
+        <div class="space-y-[18px] xl:grid xl:grid-cols-12 xl:items-start xl:gap-[24px] xl:space-y-0">
+            <div class="space-y-[18px] xl:col-span-8">
 
         {{-- Header & 4-Step Progress Card --}}
         <div class="rounded-[16px] border border-slate-200/90 bg-white p-[20px] shadow-[0_4px_12px_rgba(15,23,42,0.05)]">
@@ -230,6 +233,41 @@
         {{-- STAGE 1: PJ Review (Pending & not forwarded) --}}
         @if ($status === AspirationStatus::Pending && ! $aspiration->isForwarded())
             @if ($isPj)
+                @if ($effectiveSentiment === Sentiment::Positif)
+                    {{-- Fast-track: Catat sebagai Apresiasi (D-18) --}}
+                    <div class="rounded-[16px] border border-[#99f6e4] bg-[#f0fdfa] p-[20px] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+                        <p class="text-[12px] font-bold text-[#0f766e]">{{ __('admin.appreciation_kicker') }}</p>
+                        <h2 class="mt-[2px] text-[17px] font-extrabold text-[#115e59]">{{ __('admin.appreciation_title') }}</h2>
+                        <p class="mt-[4px] text-[13px] font-medium leading-[20px] text-[#134e4a]">
+                            {{ __('admin.appreciation_desc') }}
+                        </p>
+
+                        <form method="POST" action="{{ route('admin.aspirations.appreciate', $aspiration) }}" class="mt-[14px] space-y-[12px]">
+                            @csrf
+                            <div>
+                                <label for="appreciation-note" class="block text-[12px] font-bold text-[#115e59]">
+                                    {{ __('admin.appreciation_note_label') }}
+                                </label>
+                                <textarea
+                                    id="appreciation-note"
+                                    name="note"
+                                    rows="2"
+                                    required
+                                    class="mt-[6px] w-full rounded-[12px] border border-[#99f6e4] bg-white px-[12px] py-[10px] text-[13px] font-medium text-[#0f172a] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20"
+                                >{{ old('note', __('admin.appreciation_note_default')) }}</textarea>
+                            </div>
+
+                            <button
+                                type="submit"
+                                class="inline-flex h-[44px] w-full items-center justify-center gap-[8px] rounded-[12px] bg-[#0f766e] px-[18px] text-[14px] font-extrabold text-white shadow-[0_6px_14px_rgba(15,118,110,0.22)] transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2 sm:w-auto"
+                            >
+                                <x-heroicon-o-check-badge class="size-[18px]" />
+                                <span>{{ __('admin.appreciation_button') }}</span>
+                            </button>
+                        </form>
+                    </div>
+                @endif
+
                 <div class="rounded-[16px] border border-slate-200/90 bg-white p-[20px] shadow-[0_4px_12px_rgba(15,23,42,0.05)]">
                     <p class="text-[12px] font-bold text-[#c2410c]">{{ __('admin.stage_1_kicker') }}</p>
                     <h2 class="mt-[2px] text-[17px] font-extrabold text-[#020617]">{{ __('admin.stage_1_title') }}</h2>
@@ -329,7 +367,7 @@
 
                         <button
                             type="submit"
-                            class="inline-flex h-[44px] w-full items-center justify-center rounded-[12px] bg-[#ea580c] px-[18px] text-[14px] font-bold text-white shadow-[0_6px_14px_rgba(234,88,12,0.22)] transition hover:bg-[#c2410c]"
+                            class="inline-flex h-[44px] w-full items-center justify-center rounded-[12px] bg-[#f97316] px-[18px] text-[14px] font-extrabold text-[#0f172a] shadow-[0_8px_16px_-4px_rgba(249,115,22,0.42)] transition hover:bg-[#ea580c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] focus-visible:ring-offset-2"
                         >
                             {{ __('admin.stage_1_forward_button') }}
                         </button>
@@ -383,7 +421,7 @@
 
                         <button
                             type="submit"
-                            class="inline-flex h-[44px] w-full items-center justify-center rounded-[12px] bg-[#ea580c] px-[18px] text-[14px] font-bold text-white shadow-[0_6px_14px_rgba(234,88,12,0.22)] transition hover:bg-[#c2410c]"
+                            class="inline-flex h-[44px] w-full items-center justify-center rounded-[12px] bg-[#f97316] px-[18px] text-[14px] font-extrabold text-[#0f172a] shadow-[0_8px_16px_-4px_rgba(249,115,22,0.42)] transition hover:bg-[#ea580c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] focus-visible:ring-offset-2"
                         >
                             {{ __('admin.stage_2_approve_button') }}
                         </button>
@@ -544,7 +582,7 @@
 
                             <button
                                 type="submit"
-                                class="inline-flex h-[44px] w-full items-center justify-center rounded-[12px] bg-[#ea580c] px-[18px] text-[14px] font-bold text-white shadow-[0_6px_14px_rgba(234,88,12,0.22)] transition hover:bg-[#c2410c]"
+                                class="inline-flex h-[44px] w-full items-center justify-center rounded-[12px] bg-[#f97316] px-[18px] text-[14px] font-extrabold text-[#0f172a] shadow-[0_8px_16px_-4px_rgba(249,115,22,0.42)] transition hover:bg-[#ea580c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316] focus-visible:ring-offset-2"
                             >
                                 {{ __('admin.stage_3_resolve_button') }}
                             </button>
@@ -558,33 +596,48 @@
             @endif
         @endif
 
-        {{-- Resolved Evidence Card (Figma 354:2) --}}
+        {{-- Resolved Evidence / Appreciation Card (Figma 354:2 / D-18) --}}
         @if ($status === AspirationStatus::Resolved)
-            <div class="rounded-[16px] border border-[#a7f3d0] bg-[#ecfdf5]/70 p-[20px]">
-                <p class="text-[12px] font-bold text-[#047857]">Aspirasi selesai</p>
-                <h2 class="mt-[2px] text-[16px] font-extrabold text-[#020617]">{{ __('portal.detail_resolution_title') }}</h2>
-
-                <div class="mt-[12px] space-y-[8px]">
-                    @foreach ($resolutionAttachments as $attachment)
-                        <div class="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-[#a7f3d0] bg-white px-[14px] py-[12px]">
-                            <div>
-                                <p class="text-[13px] font-bold text-[#020617]">{{ $attachment->original_name }}</p>
-                                <p class="text-[11px] font-medium text-[#64748b]">
-                                    {{ $attachment->formattedSize() }} · {{ $attachment->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') }} WIB
-                                </p>
-                            </div>
-                            <a
-                                href="{{ $attachment->signedUrl() }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="inline-flex h-[34px] items-center rounded-[8px] border border-slate-200 bg-white px-[12px] text-[12px] font-bold text-[#0f172a] hover:bg-slate-50"
-                            >
-                                Lihat bukti
-                            </a>
-                        </div>
-                    @endforeach
+            @if ($aspiration->is_appreciation)
+                <div class="rounded-[16px] border border-[#99f6e4] bg-[#f0fdfa] p-[20px]">
+                    <p class="text-[12px] font-bold text-[#0f766e]">{{ __('admin.appreciation_done_kicker') }}</p>
+                    <h2 class="mt-[2px] text-[16px] font-extrabold text-[#115e59]">{{ __('admin.appreciation_done_title') }}</h2>
+                    @php
+                        $appreciationReply = $aspiration->logs->reverse()->firstWhere('to_status', AspirationStatus::Resolved)?->note;
+                    @endphp
+                    @if (filled($appreciationReply))
+                        <p class="mt-[8px] whitespace-pre-line text-[13px] font-medium leading-[20px] text-[#134e4a]">
+                            {{ $appreciationReply }}
+                        </p>
+                    @endif
                 </div>
-            </div>
+            @else
+                <div class="rounded-[16px] border border-[#a7f3d0] bg-[#ecfdf5]/70 p-[20px]">
+                    <p class="text-[12px] font-bold text-[#047857]">Aspirasi selesai</p>
+                    <h2 class="mt-[2px] text-[16px] font-extrabold text-[#020617]">{{ __('portal.detail_resolution_title') }}</h2>
+
+                    <div class="mt-[12px] space-y-[8px]">
+                        @foreach ($resolutionAttachments as $attachment)
+                            <div class="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-[#a7f3d0] bg-white px-[14px] py-[12px]">
+                                <div>
+                                    <p class="text-[13px] font-bold text-[#020617]">{{ $attachment->original_name }}</p>
+                                    <p class="text-[11px] font-medium text-[#64748b]">
+                                        {{ $attachment->formattedSize() }} · {{ $attachment->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') }} WIB
+                                    </p>
+                                </div>
+                                <a
+                                    href="{{ $attachment->signedUrl() }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex h-[34px] items-center rounded-[8px] border border-slate-200 bg-white px-[12px] text-[12px] font-bold text-[#0f172a] hover:bg-slate-50"
+                                >
+                                    Lihat bukti
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         @endif
 
         {{-- Rejected Reason Card --}}
@@ -613,46 +666,51 @@
             </div>
         @endif
 
-        {{-- Acuan batas layanan --}}
-        <div class="rounded-[16px] border border-slate-200/90 bg-white p-[18px] shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
-            <h2 class="text-[13px] font-extrabold text-[#020617]">{{ __('admin.detail_sla_guide_title') }}</h2>
-            <p class="mt-[4px] text-[13px] font-medium leading-[20px] text-[#64748b]">
-                {{ __('admin.detail_sla_guide_body', $slaDays) }}
-            </p>
-        </div>
-
-        {{-- Riwayat proses --}}
-        <div class="rounded-[16px] border border-slate-200/90 bg-white p-[20px] shadow-[0_4px_12px_rgba(15,23,42,0.05)]">
-            <div class="flex items-center justify-between gap-[8px]">
-                <h2 class="text-[15px] font-extrabold text-[#020617]">{{ __('portal.detail_timeline_title') }}</h2>
-                <span class="text-[12px] font-medium text-[#64748b]">
-                    {{ __('portal.detail_timeline_count', ['count' => $aspiration->logs->count()]) }}
-                </span>
             </div>
 
-            <ol class="mt-[14px] space-y-[14px]">
-                @foreach ($aspiration->logs->sortByDesc('id') as $log)
-                    @php
-                        $actorRole = $roleLabels[$log->actor?->primaryRole()?->value ?? ''] ?? 'Sistem';
-                    @endphp
-                    <li class="flex items-start gap-[12px]">
-                        <span class="mt-[4px] size-[10px] shrink-0 rounded-full {{ $loop->first ? 'bg-[#ea580c]' : 'bg-[#10b981]' }}"></span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-baseline justify-between gap-[6px]">
-                                <p class="text-[12px] font-bold text-[#c2410c]">
-                                    {{ $log->actor?->name ?? 'Sistem' }} · {{ $actorRole }}
-                                </p>
-                                <p class="text-[11px] font-medium text-[#64748b]">
-                                    {{ $log->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') }} WIB
-                                </p>
-                            </div>
-                            <p class="mt-[2px] text-[13px] font-medium leading-[19px] text-[#334155]">
-                                {{ $log->note }}
-                            </p>
-                        </div>
-                    </li>
-                @endforeach
-            </ol>
+            <aside class="space-y-[18px] xl:col-span-4 xl:sticky xl:top-[96px]">
+                {{-- Acuan batas layanan --}}
+                <div class="rounded-[16px] border border-[#99f6e4] bg-[#f0fdfa] p-[18px] shadow-[0_2px_8px_rgba(15,23,42,0.03)]">
+                    <h2 class="text-[13px] font-extrabold text-[#115e59]">{{ __('admin.detail_sla_guide_title') }}</h2>
+                    <p class="mt-[4px] text-[13px] font-medium leading-[20px] text-[#134e4a]">
+                        {{ __('admin.detail_sla_guide_body', $slaDays) }}
+                    </p>
+                </div>
+
+                {{-- Riwayat proses --}}
+                <div class="rounded-[16px] border border-slate-200 bg-white p-[20px] shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between gap-[8px]">
+                        <h2 class="text-[15px] font-extrabold text-[#020617]">{{ __('portal.detail_timeline_title') }}</h2>
+                        <span class="text-[12px] font-medium text-[#64748b]">
+                            {{ __('portal.detail_timeline_count', ['count' => $aspiration->logs->count()]) }}
+                        </span>
+                    </div>
+
+                    <ol class="mt-[14px] space-y-[14px]">
+                        @foreach ($aspiration->logs->sortByDesc('id') as $log)
+                            @php
+                                $actorRole = $roleLabels[$log->actor?->primaryRole()?->value ?? ''] ?? 'Sistem';
+                            @endphp
+                            <li class="flex items-start gap-[12px]">
+                                <span class="mt-[4px] size-[10px] shrink-0 rounded-full {{ $loop->first ? 'bg-[#ea580c]' : 'bg-[#10b981]' }}"></span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-baseline justify-between gap-[6px]">
+                                        <p class="text-[12px] font-bold text-[#c2410c]">
+                                            {{ $log->actor?->name ?? 'Sistem' }} · {{ $actorRole }}
+                                        </p>
+                                        <p class="text-[11px] font-medium text-[#64748b]">
+                                            {{ $log->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') }} WIB
+                                        </p>
+                                    </div>
+                                    <p class="mt-[2px] text-[13px] font-medium leading-[19px] text-[#334155]">
+                                        {{ $log->note }}
+                                    </p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                </div>
+            </aside>
         </div>
     </section>
 </x-admin-layout>
