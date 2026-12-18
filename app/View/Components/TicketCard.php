@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\View\Components;
 
+use App\Enums\AspirationStatus;
 use App\Models\Aspiration;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -30,9 +31,32 @@ class TicketCard extends Component
             ->translatedFormat('d M Y');
     }
 
+    public function updatedAtFormatted(): string
+    {
+        $timezone = (string) config('aspirasi.timezone', 'Asia/Jakarta');
+        $latestTimestamp = $this->aspiration->relationLoaded('logs')
+            ? ($this->aspiration->logs->last()?->created_at ?? $this->aspiration->updated_at ?? $this->aspiration->created_at)
+            : ($this->aspiration->updated_at ?? $this->aspiration->created_at);
+
+        return CarbonImmutable::parse($latestTimestamp)
+            ->setTimezone($timezone)
+            ->locale('id')
+            ->translatedFormat('d M Y');
+    }
+
+    public function progressStage(): int
+    {
+        return match ($this->aspiration->status) {
+            AspirationStatus::Pending => 1,
+            AspirationStatus::Approved, AspirationStatus::InProgress => 2,
+            AspirationStatus::Resolved => 3,
+            AspirationStatus::Rejected => -1,
+        };
+    }
+
     public function headline(): string
     {
-        return Str::limit(trim($this->aspiration->memo), 96);
+        return Str::limit(trim($this->aspiration->memo), 100);
     }
 
     public function metaLine(): string
@@ -51,10 +75,19 @@ class TicketCard extends Component
             return (string) $this->summary;
         }
 
-        if ($this->aspiration->relationLoaded('logs')) {
-            $latestNote = $this->aspiration->logs->last()?->note;
+        if ($this->aspiration->status === AspirationStatus::Rejected && filled($this->aspiration->rejection_note)) {
+            return Str::limit((string) $this->aspiration->rejection_note, 110);
+        }
 
-            if (filled($latestNote)) {
+        if ($this->aspiration->relationLoaded('logs')) {
+            $latestLog = $this->aspiration->logs->last();
+            $latestNote = $latestLog?->note;
+
+            $isGenericSubmissionLog = $this->aspiration->status === AspirationStatus::Pending
+                && $latestLog?->from_status === null
+                && $latestLog?->to_status === AspirationStatus::Pending;
+
+            if (filled($latestNote) && ! $isGenericSubmissionLog) {
                 return Str::limit((string) $latestNote, 110);
             }
         }
