@@ -13,7 +13,7 @@
 | **SM-1** | Siklus hidup aspirasi | 8 (termasuk awal) | 11 + 5 self-loop | pengirim, PJ, KS |
 | **SM-2** | Pelabelan sentimen | 4 | 5 | sistem (job antrean), PJ |
 | **SM-3** | Status SLA (turunan, dihitung dari waktu) | 6 | 7 | waktu, KS, PJ |
-| **SM-4** | Aktivasi akun pengirim | 3 | 4 | PJ, pengguna |
+| **SM-4** | Aktivasi akun pengirim | 3 | 6 | PJ, pengguna |
 | **SM-5** | Akses / sesi | 4 | 6 | pengguna |
 | **SM-6** | Akses lampiran (signed URL) | 3 | 3 | sistem, waktu |
 
@@ -25,7 +25,7 @@ Status cakupan uji saat ini (setelah file `tests/Feature/StateMachine/Aspiration
 | Semua transisi sah | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ |
 | Semua transisi tidak sah | ✅ (63 sel) | ❌ | ❌ | ⚠️ | ⚠️ | ✅ |
 | Wewenang peran per transisi | ✅ (36 sel) | – | – | ⚠️ | ✅ | ✅ |
-| Jalur ujung-ke-ujung (1-switch) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | – | – |
+| Jalur ujung-ke-ujung (1-switch) | ⚠️ | ⚠️ | ⚠️ | ✅ (E2E-01, E2E-08) | – | – |
 
 ✅ tercakup · ⚠️ sebagian · ❌ belum ada. Rincian kasus yang belum ada di **Bagian 8**.
 
@@ -166,16 +166,17 @@ Enum `App\Enums\ActivationStatus`. Hanya `aktif` yang bisa login (`canLogin()`).
 | State | Definisi |
 | --- | --- |
 | **A0** | akun belum ada |
-| **A1** `belum_aktif` | didata/diimpor PJ (NISN/NIP + email dari data induk) |
+| **A1** `belum_aktif` | ditambah PJ lewat form "Tambah akun" atau impor CSV template (peran, NISN/NIP, nama, email dari data induk) |
 | **A3** `aktif` | pengguna membuka tautan aktivasi dan menyimpan kata sandi (`activated_at`, `activated_by` = null) |
 
 | ID | Dari → Ke | Pemicu | Aktor | Guard |
 | --- | --- | --- | --- | --- |
-| U1 | A0 → A1 | impor CSV (`ImportUserEmails`) | PJ | kolom `username` & `email` ada |
+| U1a | A0 → A1 | form Tambah akun (`CreateSubmitterAccount`) | PJ | peran siswa/ortu/guru, NISN 10 digit / NIP angka, email valid & unik, username (001/002 + NISN, atau NIP) belum ada |
+| U1b | A0 → A1 | impor CSV (`ImportUserEmails`) | PJ | header template dikenali; per baris: peran valid, NISN/NIP dinormalisasi (nol depan dipulihkan, notasi E+ ditolak), email valid, tidak kembar di berkas maupun dengan akun lain. Baris salah dilaporkan, baris benar tetap diimpor |
 | – | A1 → A1 (kirim tautan) | Registrasi (`RegisteredUserController`, `SendActivationLink`) | pengguna | peran siswa/ortu/guru cocok dengan username; belum aktif; email valid; tidak ada tautan < 60 detik; throttle 6/menit |
 | U2 | A1 → A3 | simpan kata sandi lewat tautan (`NewPasswordController`) | pengguna | token valid, belum dipakai, ≤ 60 menit |
 | U5 | A3 → A3 | atur ulang kata sandi (lupa sandi) | pengguna | status & `activated_at` tetap |
-| – | A1/A3 → sama | ubah email (salah ketik) | PJ | email valid & unik |
+| – | A1/A3 → sama | ubah email (salah ketik) | PJ | email valid & unik; hanya akun pengirim. Tautan aktivasi yang terlanjur dikirim ke email lama tidak bisa dipakai lagi |
 
 Tidak sah: login di A1 (pesan arahan registrasi), registrasi akun A3 ("sudah aktif"), registrasi akun petugas (PJ/KS) atau peran yang tidak cocok ("tidak ditemukan"), token salah/kedaluwarsa/dipakai ulang (tetap A1).
 
@@ -191,7 +192,7 @@ Tidak sah: login di A1 (pesan arahan registrasi), registrasi akun A3 ("sudah akt
 | **AK** | login sebagai KS → `/admin` |
 
 Transisi: G→P/AP/AK (login sesuai peran, hanya akun A3) · P/AP/AK→G (logout) · login gagal (kata sandi salah / akun belum aktif) tetap di G.
-Tidak sah: pengirim membuka `/admin/*` (403), admin membuka halaman pengirim (403), KS membuka Manajemen akun (403), tamu membuka halaman mana pun (→ login).
+Tidak sah: pengirim membuka `/admin/*` (403), admin membuka halaman pengirim termasuk `/` (403; lihat F-9), KS membuka atau memakai Manajemen akun: tambah, impor, template, ubah email (403), tamu membuka halaman mana pun (→ login).
 
 ## 7. SM-6 — Akses lampiran
 
@@ -256,7 +257,7 @@ L0 tanpa tanda tangan → 403 · L1 signed URL valid (≤ 10 menit) dan `Aspirat
 
 | TC | Kasus | Tes yang ada | Status |
 | --- | --- | --- | --- |
-| TC-4.01 | U1 impor membuat A1 | `AccountManagementTest` | ✅ |
+| TC-4.01 | U1a form dan U1b impor CSV membuat A1 (normalisasi NISN, NIP E+, kembar, sebagian berhasil, template) | `AccountManagementTest`, `AccountCreateAndImportTest` | ✅ |
 | TC-4.02 | Registrasi mengirim tautan ke email terdata, status tetap A1; awalan username per peran | `RegistrationTest` | ✅ |
 | TC-4.03 | U2 A1→A3 lewat tautan; halaman tampil versi aktivasi; bisa login | `AccountActivationTest` | ✅ |
 | TC-4.04 | U5 A3 tetap A3 setelah reset, `activated_at` tidak berubah | `AccountActivationTest` | ✅ |
@@ -281,15 +282,52 @@ File: `tests/Feature/EndToEnd/AspirationJourneyTest.php`. Semua langkah lewat re
 
 | ID | Cerita | Jalur state | Yang diperiksa di akhir |
 | --- | --- | --- | --- |
-| **E2E-01** | Akun baru sampai mengirim aspirasi pertama | A0→A1→(login ditolak)→registrasi→A3→login→S0→S1 | registrasi mengirim email berisi tautan aktivasi, halaman aktivasi tampil, sandi disimpan → langsung aktif (`activated_by` = null), login mengarah ke beranda pengirim |
+| **E2E-01** | Akun baru dengan email salah ketik sampai aspirasi pertama | A0→A1 (form)→(login ditolak)→registrasi (ke email salah)→PJ ubah email→registrasi ulang→A3→login→S0→S1 | kirim ulang < 60 detik ditahan, tautan ke email lama tidak bisa mengaktifkan, tautan baru → aktif (`activated_by` = null), akun aktif tidak bisa registrasi lagi, beranda PJ: "1 dari 1 akun aktif", "1 masuk hari ini", tiket tampil di Aspirasi terbaru |
 | **E2E-02** | Keluhan siswa sampai selesai tepat waktu | S0→S1 (L2+L3)→S2→S3→S4→S5 | label IndoBERT otomatis, header API key, nama pengirim **tidak** dikirim ke layanan, koreksi kategori saat diteruskan, `sla_due_at` = +3 hari kerja (Jumat), 7 log, siswa melihat bukti dan membukanya lewat signed URL, dashboard PJ & KS: KPI-01/03/05/08/09/10/11/13 sesuai, nama pengirim tidak tampil (WV-14) |
 | **E2E-03** | Keluhan orang tua ditolak | S0→S1→S2→(tolak gagal validasi)→S7 | catatan < 10 karakter ditolak dan status tetap, surat PDF tersimpan, tiket final menolak tindak lanjut, ortu membaca alasan resmi, KPI-12 dan corong KPI-10 |
 | **E2E-04** | Apresiasi dari guru | S0→S1→S6 | label positif, tanpa diteruskan & tanpa SLA, KS tidak bisa memutuskan, guru melihat "Apresiasi diterima", apresiasi tidak dihitung di KPI-11/13 dan backlog |
 | **E2E-05** | Layanan IndoBERT mati | S0→S1 (N0) → L1 (N2)→S2 | aspirasi tetap tersimpan meski layanan 503, KPI-05 "belum terklasifikasi" = 1, PJ melabeli manual, label model tetap kosong, dashboard memakai label PJ |
-| **E2E-06** | Penanganan lewat SLA | S2→S3 (Q1)→S4→(Q2)→(Q3)→S5 (Q5) | batas SLA Kamis 11.00, Rabu = Mendekati SLA, Senin = Lewat SLA di dashboard & antrean, KPI-11 tidak memenuhi target |
-| **E2E-07** | Pagar keamanan | S0→S1→S2 dengan upaya akses ilegal di setiap langkah | riwayat & lampiran milik orang lain 403, pengirim ke area admin 403, KS ke aksi PJ 403, PJ ke aksi KS 403, KS ke Manajemen akun 403, tamu diarahkan ke login |
+| **E2E-06** | Penanganan lewat SLA | S2→S3 (Q1)→S4→(Q2)→(Q3)→S5 (Q5) | batas SLA Kamis 11.00, Rabu = Mendekati SLA, Senin = Lewat SLA di dashboard & antrean, kolom Tanggal masuk (WIB) di antrean, beranda PJ & KS: tiket di "Prioritas lewat SLA", KPI-11 tidak memenuhi target |
+| **E2E-07** | Pagar keamanan | S0→S1→S2 dengan upaya akses ilegal di setiap langkah | riwayat & lampiran milik orang lain 403, pengirim ke area admin 403, KS ke aksi PJ 403, PJ ke aksi KS 403, KS & pengirim ke Manajemen akun (lihat, tambah, impor, template, ubah email) 403, PJ ubah email akun petugas 404, tamu diarahkan ke login, registrasi dengan peran tidak cocok ditolak tanpa mengirim email |
+| **E2E-08** | Impor massal dari template Excel | A0→A1 (CSV)→registrasi→A3 untuk siswa, ortu, dan guru | template berisi header yang dibaca importer, berkas titik koma + BOM, nol depan NISN dipulihkan, NIP E+ dan email kembar dilaporkan per baris sementara 3 baris lain diimpor, impor ulang tidak menggandakan akun, siswa & ortu satu NISN mendapat tautan ke email masing-masing, NISN siswa sebagai guru ditolak, ortu tidak melihat riwayat anaknya, beranda PJ "3 dari 3 akun aktif" |
 
 Catatan E2E-05: di tes, antrean berjalan **sinkron**, sehingga kegagalan job muncul sebagai exception di request yang sama (ditangkap di tes). Yang dibuktikan adalah aspirasi sudah tersimpan sebelum pelabelan dicoba. Perilaku retry 3× dan `failed()` dibuktikan terpisah di `ClassifySentimentTest`/`IndoBertClassifierTest`. Dengan `queue:work` di produksi, siswa tidak melihat error sama sekali.
+
+
+### 8.7 Skenario end-to-end semua state sah (happy path)
+
+File: `tests/Feature/EndToEnd/ValidStateJourneyTest.php`. Skenario ini **hanya berisi langkah yang sah**: tidak ada percobaan error, input salah, atau akses ilegal (semua itu ada di 8.6 dan `AspirationTransitionMatrixTest`). Tujuannya membuktikan bahwa setiap state dan transisi sah di SM-1 sampai SM-6 bisa dilewati lewat request HTTP sungguhan, dengan peran yang benar dan urutan yang wajar. Pengaturannya sama dengan 8.6: `travelTo` per langkah (WIB) dan IndoBERT dipalsukan dengan `Http::fake`.
+
+| ID | Cerita | Jalur state | Langkah utama (aktor) | Hasil yang diharapkan |
+| --- | --- | --- | --- | --- |
+| **VS-01** | Akun siswa, orang tua, dan guru sampai aktif | A0 →(U1a, U1b)→ A1 → A1 (ubah email) → registrasi → A3 →(U5)→ A3 · G→AP→G · G→P→G | PJ login, tambah siswa lewat form, unduh template, impor ortu + guru dari CSV, ubah email ortu, logout. Ketiga pengguna registrasi, buka tautan, atur sandi, login, logout. Siswa lupa sandi lalu atur ulang. | 3 akun `belum_aktif` lalu `aktif` (`activated_by` = null), impor tanpa baris salah, tautan ortu ke email baru, login mengarah ke beranda pengirim, `activated_at` tidak berubah setelah reset, beranda PJ "0 dari 3" → "3 dari 3 akun aktif" |
+| **VS-02** | Keluhan siswa melewati seluruh siklus | S0→S1→S2→S3→S4→S4→S5 · N0→N1→N2→N2 · Q0→Q1→Q2→Q4 · SM-6 L1 · G→AP, G→AK | Siswa kirim dengan foto (antrean belum jalan), worker melabeli, PJ cek ulang (koreksi sentimen, kategori, prioritas), teruskan, naikkan prioritas & koreksi sentimen lagi di S2, KS setujui, PJ tindak lanjut 2×, PJ selesaikan dengan bukti, siswa membuka bukti | KPI-05 "belum terklasifikasi" 1 → 0, label asli `netral` tetap dan label PJ `negatif` dipakai dashboard, SLA Tinggi jatuh Jumat 09.00, status SLA `ok` → `warning` → `on_time`, label di riwayat pengirim Diterima → Disetujui → Sedang Diproses → Selesai Dieksekusi, lampiran bisa dibuka pemilik & PJ, KPI-11 & KPI-13 terpenuhi |
+| **VS-03** | Usulan orang tua ditolak dengan penjelasan | S0→S1→S2→S7 · Q0 (tanpa SLA) | Ortu kirim, PJ teruskan (Rendah), KS tolak dengan alasan, catatan, dan surat PDF, ortu membaca dan membuka surat | `sla_due_at` = null, status SLA `none`, `decided_by` = KS, alasan dan catatan tampil di riwayat, KPI-12 = 1 |
+| **VS-04** | Pujian guru dicatat sebagai apresiasi | S0→S1→S6 | Guru kirim pujian, IndoBERT positif, PJ catat apresiasi dengan balasan | `is_appreciation`, tanpa diteruskan & tanpa SLA, `decided_by` = PJ, guru melihat "Apresiasi diterima" dan balasan, tidak dihitung KPI-11/13 |
+| **VS-05** | Aksi massal di antrean | S1/S2 →(L5)→ sama · S1 →(apresiasi massal)→ S6 | Dua pujian dan satu keluhan (sudah diteruskan). PJ ubah prioritas massal ketiganya, lalu apresiasi massal kedua pujian | ketiganya Rendah dan tetap `pending`, kedua pujian jadi S6, keluhan tetap S2 |
+| **VS-06** | Penanganan melewati batas SLA | S2→S3→S4→S5 · Q1→Q2→Q3→Q5 | KS setujui Senin 11.00 (Tinggi), PJ tindak lanjut, waktu berjalan sampai Senin berikutnya, PJ selesaikan | batas Kamis 11.00, `ok` → `warning` (Rabu) → `overdue` (Senin, tampil di beranda "Prioritas lewat SLA" & antrean) → `late`, KPI-11 tepat waktu = 0 |
+
+**Peta cakupan state dan transisi sah**
+
+| Mesin | State / transisi sah | Skenario |
+| --- | --- | --- |
+| SM-1 | S0, S1, S2, S3, S4, S5 | VS-02, VS-06 |
+| SM-1 | S6 (satuan / massal) | VS-04 / VS-05 |
+| SM-1 | S7 | VS-03 |
+| SM-1 | T1, T2, T4, T6, T7 | VS-02, VS-06 |
+| SM-1 | T3 | VS-04, VS-05 |
+| SM-1 | T5 | VS-03 |
+| SM-1 | L1, L2, L3 di S1 · L1, L3 di S2 · L4 | VS-02 |
+| SM-1 | L5 | VS-05 |
+| SM-2 | N0 → N1 (C1), N1 → N2 (C4), N2 → N2 (C5) | VS-02 |
+| SM-3 | Q0, Q1, Q2, Q4 | VS-02 |
+| SM-3 | Q3, Q5 | VS-06 |
+| SM-3 | Q0 → tanpa SLA (tolak / apresiasi) | VS-03, VS-04 |
+| SM-4 | A0 → A1 (U1a form, U1b CSV), ubah email, kirim tautan, U2, U5 | VS-01 |
+| SM-5 | G→P, G→AP, G→AK, P→G, AP→G | VS-01, VS-02 |
+| SM-6 | L1 signed URL valid (pemilik & admin) | VS-02, VS-03 |
+
+Tidak termasuk di sini karena merupakan jalur gagal (sudah ada di 8.6 dan tes unit): C2/C3/N3 (layanan IndoBERT menolak atau mati), SM-6 L0/L2 (tanpa tanda tangan, kedaluwarsa), dan semua sel ✗ di matriks 2.3/2.4.
 
 ---
 
@@ -305,6 +343,7 @@ Catatan E2E-05: di tes, antrean berjalan **sinkron**, sehingga kegagalan job mun
 | **F-6** | `ApproveAspiration` dan `SubmitAspiration` memakai `now()` dengan `APP_TIMEZONE=UTC` (sudah diketahui). | `created_at` dan `sla_due_at` tergeser 7 jam terhadap WIB. | `APP_TIMEZONE=Asia/Jakarta` (keputusan tim). Tes `KpiConsistencyTest` akan aktif otomatis. |
 | **F-7** | `SetPriority` dan `CorrectCategory` masih boleh di S2 (sudah diteruskan, menunggu KS). | Sesuai kode dan PRD ("cek ulang"), tetapi KS bisa memutuskan berdasarkan data yang baru berubah. | Konfirmasi ke tim apakah perubahan setelah diteruskan diizinkan. |
 | **F-8** | ~~U4 (`belum_aktif → aktif` langsung oleh PJ)~~ | Selesai 2026-12-18: aktivasi oleh PJ dihapus, aktif hanya lewat tautan email (D-11 revisi). | – |
+| **F-9** | Petugas (PJ/KS) yang membuka `/` mendapat halaman 403, padahal berandanya `/admin`. Ditemukan saat uji manual 2026-12-18 (sesi PJ lama masih tersimpan di browser). | Tidak ada celah keamanan, tetapi membingungkan pengguna. | Arahkan petugas dari `/` ke `/admin` (keputusan tim). |
 
 ---
 
@@ -313,5 +352,6 @@ Catatan E2E-05: di tes, antrean berjalan **sinkron**, sehingga kegagalan job mun
 ```bash
 php artisan test --filter=AspirationTransitionMatrixTest   # matriks SM-1 (99 kasus)
 php artisan test tests/Feature/StateMachine
+php artisan test tests/Feature/EndToEnd/ValidStateJourneyTest.php   # happy path semua state sah (VS-01..06)
 php artisan test                                            # seluruh suite
 ```
