@@ -9,11 +9,6 @@
     $kpiUrl = Route::has('admin.kpi.index') ? route('admin.kpi.index') : '#';
     $accountsUrl = Route::has('admin.accounts.index') ? route('admin.accounts.index') : '#';
 
-    $segmentTotal = max(1, $reviewCount + $validationCount + $followUpCount);
-    $reviewPercent = (int) round(($reviewCount / $segmentTotal) * 100);
-    $validationPercent = (int) round(($validationCount / $segmentTotal) * 100);
-    $followUpPercent = max(0, 100 - $reviewPercent - $validationPercent);
-
     $roleLabels = [
         'siswa' => 'Siswa',
         'ortu' => 'Orang tua',
@@ -161,11 +156,7 @@
                             <span class="text-[12px] font-semibold text-[#64748b]">target ≥ 75%</span>
                         </p>
                         <p class="mt-2 text-[12px] font-medium leading-[16px] text-[#64748b]">
-                            @if ($accountSummary['menunggu'] > 0)
-                                {{ $accountSummary['menunggu'] }} akun menunggu diaktifkan
-                            @else
-                                {{ $accountSummary['aktif'] }} dari {{ $accountSummary['total'] }} akun aktif
-                            @endif
+                            {{ $accountSummary['aktif'] }} dari {{ $accountSummary['total'] }} akun aktif
                         </p>
                     </div>
                 </a>
@@ -191,17 +182,45 @@
         </div>
 
         {{-- Main 2-Column Command Center Workspace --}}
+        @php
+            $timezone = (string) config('aspirasi.timezone', 'Asia/Jakarta');
+            $newestQueueUrl = Route::has('admin.queue.index')
+                ? route('admin.queue.index', ['sort' => 'date', 'dir' => 'desc'])
+                : $queueUrl;
+            $slaQueueUrl = Route::has('admin.queue.index')
+                ? route('admin.queue.index', ['quick' => 'overdue'])
+                : $queueUrl;
+        @endphp
+
         <div class="grid grid-cols-1 gap-[24px] xl:grid-cols-12 xl:items-start">
-            {{-- Left Column (8 cols): Antrean Tugas Prioritas Hari Ini --}}
+            {{-- Left Column (8 cols): Aspirasi Terbaru --}}
             <div class="rounded-[16px] border border-slate-200 bg-white p-[20px] shadow-[0_2px_10px_rgba(15,23,42,0.04)] lg:p-[24px] xl:col-span-8">
                 <div class="space-y-[14px]">
-                    <div>
-                        <h2 class="text-[16px] font-extrabold leading-[22px] text-[#020617]">
-                            {{ __('admin.home_priority_title') }}
-                        </h2>
-                        <p class="mt-[2px] text-[13px] font-medium text-[#64748b]">
-                            {{ __('admin.home_priority_subtitle') }}
-                        </p>
+                    <div class="flex flex-wrap items-end justify-between gap-[12px]">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-[8px]">
+                                <h2 class="text-[16px] font-extrabold leading-[22px] text-[#020617]">
+                                    Aspirasi terbaru
+                                </h2>
+                                <span @class([
+                                    'inline-flex items-center rounded-[8px] border px-[8px] py-[2px] text-[12px] font-bold',
+                                    'border-[#fed7aa] bg-[#fff7ed] text-[#9a3412]' => $todayCount > 0,
+                                    'border-slate-200 bg-slate-50 text-[#475569]' => $todayCount === 0,
+                                ])>
+                                    {{ $todayCount }} masuk hari ini
+                                </span>
+                            </div>
+                            <p class="mt-[2px] text-[13px] font-medium text-[#64748b]">
+                                Diurutkan dari aspirasi yang paling baru masuk dari pengirim.
+                            </p>
+                        </div>
+
+                        <a
+                            href="{{ $newestQueueUrl }}"
+                            class="inline-flex h-[36px] shrink-0 items-center rounded-[10px] border border-slate-200 bg-white px-3.5 text-[13px] font-bold text-[#0f172a] transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                        >
+                            Lihat antrean lengkap
+                        </a>
                     </div>
 
                     {{-- Filter pills with live counts --}}
@@ -226,7 +245,7 @@
                 </div>
 
                 {{-- Ticket list --}}
-                @if ($priorityItems->isEmpty())
+                @if ($latestItems->isEmpty())
                     <div class="mt-[16px] rounded-[14px] border border-dashed border-slate-200 bg-slate-50/70 px-[16px] py-[36px] text-center">
                         <x-heroicon-o-check-circle class="mx-auto size-[28px] text-[#10b981]" />
                         <p class="mt-[8px] text-[14px] font-semibold text-[#475569]">
@@ -235,7 +254,7 @@
                     </div>
                 @else
                     <div class="mt-[16px] divide-y divide-slate-200/80 border-t border-slate-200/80">
-                        @foreach ($priorityItems as $item)
+                        @foreach ($latestItems as $item)
                             @php
                                 /** @var \App\Models\Aspiration $aspiration */
                                 $aspiration = $item['aspiration'];
@@ -247,35 +266,35 @@
                                 $sentiment = $aspiration->effectiveSentiment();
                                 $priority = $aspiration->priority;
                                 $submitterRole = $roleLabels[$aspiration->user?->primaryRole()?->value ?? ''] ?? '';
-
-                                $actionLabel = match (true) {
-                                    $aspiration->status === AspirationStatus::Pending && $aspiration->forwarded_at === null => $isKs ? 'Menunggu PJ' : 'Cek ulang',
-                                    $aspiration->status === AspirationStatus::Pending && $aspiration->forwarded_at !== null => $isKs ? 'Validasi' : __('admin.home_open_detail'),
-                                    default => $isKs ? __('admin.home_open_detail') : 'Tindak lanjuti',
-                                };
+                                $createdTime = $aspiration->created_at?->timezone($timezone);
+                                $isToday = $createdTime !== null && $createdTime->greaterThanOrEqualTo($todayStart);
                             @endphp
 
-                            <article class="py-4 transition md:flex md:items-center md:justify-between md:gap-6">
+                            <a
+                                href="{{ $detailUrl }}"
+                                class="group -mx-2 block rounded-[10px] px-2 py-4 transition hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 md:flex md:items-start md:justify-between md:gap-6"
+                            >
                                 <div class="min-w-0 flex-1">
-                                    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 md:justify-start">
+                                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                                         <span class="font-mono text-[12px] font-extrabold tracking-[0.2px] text-[#0f172a]">
                                             #{{ $aspiration->ticket_code }}
                                         </span>
-                                        <div class="md:hidden">
-                                            <x-sla-chip :aspiration="$aspiration" :sla="$sla" />
-                                        </div>
+                                        @if ($isToday)
+                                            <span class="rounded-[6px] bg-[#fff7ed] px-[6px] py-[1px] text-[11px] font-bold text-[#c2410c]">
+                                                Hari ini
+                                            </span>
+                                        @endif
+                                        <span class="text-[12px] font-medium text-[#64748b]">
+                                            {{ $createdTime?->locale('id')->translatedFormat('d M Y, H.i') }} WIB
+                                        </span>
+                                        <span class="hidden text-slate-300 md:inline" aria-hidden="true">·</span>
                                         <span class="hidden text-[12px] font-medium text-[#64748b] md:inline">
                                             {{ $aspiration->user?->name }}@if ($submitterRole !== '') ({{ $submitterRole }})@endif, {{ $aspiration->category?->name }}
                                         </span>
                                     </div>
 
-                                    <h3 class="mt-1.5 text-[15px] font-bold leading-[22px] text-[#020617]">
-                                        <a
-                                            href="{{ $detailUrl }}"
-                                            class="hover:text-[#c2410c] focus-visible:outline-none focus-visible:underline"
-                                        >
-                                            {{ Str::limit($aspiration->memo, 130) }}
-                                        </a>
+                                    <h3 class="mt-1.5 text-[15px] font-bold leading-[22px] text-[#020617] group-hover:text-[#c2410c]">
+                                        {{ Str::limit($aspiration->memo, 130) }}
                                     </h3>
 
                                     <p class="mt-1 text-[13px] font-medium text-[#64748b] md:hidden">
@@ -315,173 +334,109 @@
                                     </div>
                                 </div>
 
-                                <div class="mt-3 flex shrink-0 flex-col items-stretch gap-2 md:mt-0 md:items-end">
-                                    <div class="hidden md:block">
-                                        <x-sla-chip :aspiration="$aspiration" :sla="$sla" />
-                                    </div>
-                                    <a
-                                        href="{{ $detailUrl }}"
-                                        class="inline-flex h-[40px] w-full items-center justify-center rounded-[10px] border border-slate-200 bg-white px-4 text-[13px] font-bold text-[#0f172a] transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 md:h-[36px] md:w-auto"
-                                    >
-                                        {{ $actionLabel }}
-                                    </a>
+                                <div class="mt-3 shrink-0 md:mt-0">
+                                    <x-sla-chip :aspiration="$aspiration" :sla="$sla" />
                                 </div>
-                            </article>
+                            </a>
                         @endforeach
                     </div>
                 @endif
-
-                {{-- Footer --}}
-                <div class="mt-[16px] flex flex-wrap items-center justify-between gap-[12px] border-t border-slate-200/80 pt-[14px]">
-                    <p class="text-[13px] font-medium text-[#64748b]">
-                        {{ __('admin.home_showing_count', ['shown' => $priorityItems->count(), 'total' => $activeCount]) }}
-                    </p>
-
-                    <a
-                        href="{{ $queueUrl }}"
-                        class="inline-flex h-[38px] items-center rounded-[10px] border border-slate-200 bg-white px-4 text-[13px] font-bold text-[#0f172a] transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
-                    >
-                        {{ __('admin.home_see_full_queue', ['count' => $activeCount]) }}
-                    </a>
-                </div>
             </div>
 
-            {{-- Right Column (4 cols, sticky): Kesehatan SLA, Kategori Terbanyak, & Ringkasan Beban --}}
+            {{-- Right Column (4 cols, sticky): Prioritas Lewat SLA --}}
             <aside class="space-y-[16px] xl:col-span-4 xl:sticky xl:top-[96px]">
-                {{-- Kesehatan SLA Penyelesaian (surface datar agar fokus tetap di antrean kiri) --}}
-                <div class="rounded-[14px] border border-slate-200/90 bg-white p-[18px]">
-                    <div class="flex items-center justify-between gap-[8px]">
-                        <h2 class="text-[14px] font-extrabold text-[#020617]">Ketercapaian SLA selesai</h2>
-                        <span class="text-[12px] font-semibold text-[#475569]">
-                            Target ≥ 85%
-                        </span>
+                <div class="rounded-[16px] border border-slate-200 bg-white p-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.04)] lg:p-[20px]">
+                    <div class="flex items-center justify-between gap-[10px]">
+                        <div>
+                            <h2 class="text-[15px] font-extrabold leading-[20px] text-[#020617]">
+                                Prioritas lewat SLA
+                            </h2>
+                            <p class="mt-[2px] text-[12px] font-medium text-[#64748b]">
+                                Diurutkan dari keterlambatan SLA paling mendesak.
+                            </p>
+                        </div>
+                        @if ($overdueSlaCount > 0)
+                            <a
+                                href="{{ $slaQueueUrl }}"
+                                class="inline-flex h-[32px] shrink-0 items-center rounded-[9px] border border-slate-200 bg-white px-2.5 text-[12px] font-bold text-[#0f172a] transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                            >
+                                Lihat semua
+                            </a>
+                        @endif
                     </div>
 
-                    <div class="mt-[10px] flex items-baseline justify-between">
-                        <p class="tabular-nums text-[24px] font-extrabold text-[#020617]">
-                            {{ $slaComplianceRate !== null ? number_format($slaComplianceRate, 1, ',', '.').'%' : '—' }}
-                        </p>
-                        <p class="text-[12px] font-medium text-[#64748b]">
-                            {{ $resolvedOnTime }} / {{ $resolvedTotal }} tepat waktu
-                        </p>
-                    </div>
-
-                    <div class="mt-[8px] h-[6px] w-full overflow-hidden rounded-full bg-slate-100">
-                        <div
-                            class="h-full rounded-full {{ ($slaComplianceRate ?? 0) >= 85 ? 'bg-[#10b981]' : 'bg-[#f97316]' }}"
-                            style="width: {{ min(100, max(0, (int) round($slaComplianceRate ?? 0))) }}%"
-                        ></div>
-                    </div>
-                </div>
-
-                {{-- Kategori Terbanyak (Aktif) --}}
-                <div class="rounded-[14px] border border-slate-200/90 bg-white p-[18px]">
-                    <div class="flex items-center justify-between gap-[8px]">
-                        <h2 class="text-[14px] font-extrabold text-[#020617]">Kategori aktif terbanyak</h2>
-                        <a href="{{ $queueUrl }}" class="text-[12px] font-bold text-[#c2410c] hover:text-[#9a3412]">
-                            Semua
-                        </a>
-                    </div>
-
-                    @if ($topCategories->isEmpty())
-                        <p class="mt-[12px] text-[13px] font-medium text-[#64748b]">
-                            Belum ada aspirasi aktif saat ini.
-                        </p>
+                    @if ($urgentSlaItems->isEmpty())
+                        <div class="mt-[14px] rounded-[12px] border border-dashed border-slate-200 bg-slate-50/70 px-[14px] py-[24px] text-center">
+                            <x-heroicon-o-check-circle class="mx-auto size-[24px] text-[#10b981]" />
+                            <p class="mt-[6px] text-[13px] font-semibold text-[#475569]">
+                                Semua tiket aktif masih dalam batas SLA.
+                            </p>
+                        </div>
                     @else
-                        @php $maxCatCount = max(1, (int) $topCategories->max('count')); @endphp
-                        <ul class="mt-[12px] space-y-[10px]">
-                            @foreach ($topCategories as $cat)
+                        <div class="mt-[14px] divide-y divide-slate-200/80 border-t border-slate-200/80">
+                            @foreach ($urgentSlaItems as $urgent)
                                 @php
-                                    $barPct = (int) round(($cat['count'] / $maxCatCount) * 100);
-                                    $catHref = Route::has('admin.queue.index')
-                                        ? route('admin.queue.index', ['category' => $cat['id']])
-                                        : $queueUrl;
+                                    /** @var \App\Models\Aspiration $urgentAsp */
+                                    $urgentAsp = $urgent['aspiration'];
+                                    /** @var \App\Support\SlaStatus $urgentSla */
+                                    $urgentSla = $urgent['sla'];
+                                    $urgentDetailUrl = Route::has('admin.aspirations.show')
+                                        ? route('admin.aspirations.show', $urgentAsp)
+                                        : $slaQueueUrl;
+                                    $daysLate = abs((int) ($urgentSla->remainingWorkingDays ?? 0));
+                                    $overdueLabel = $daysLate > 0 ? "Telat {$daysLate} hari" : 'Telat hari ini';
                                 @endphp
-                                <li>
-                                    <a
-                                        href="{{ $catHref }}"
-                                        class="group block rounded-[10px] p-[6px] -mx-[6px] transition hover:bg-slate-50"
-                                    >
-                                        <div class="flex items-center justify-between gap-[8px] text-[12.5px]">
-                                            <span class="truncate font-semibold text-[#334155] group-hover:text-[#020617]">
-                                                {{ $cat['name'] }}
-                                            </span>
-                                            <span class="shrink-0 font-mono font-bold text-[#020617]">
-                                                {{ $cat['count'] }}
-                                            </span>
-                                        </div>
-                                        <div class="mt-[5px] h-[6px] w-full overflow-hidden rounded-full bg-slate-100">
-                                            <div class="h-full rounded-full bg-[#f97316]" style="width: {{ max(10, $barPct) }}%"></div>
-                                        </div>
-                                    </a>
-                                </li>
+                                <a
+                                    href="{{ $urgentDetailUrl }}"
+                                    class="group block py-3 transition hover:bg-slate-50/80 -mx-2 rounded-[10px] px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                                >
+                                    <span class="font-mono text-[11.5px] font-extrabold text-[#334155]">
+                                        #{{ $urgentAsp->ticket_code }}
+                                    </span>
+                                    <p class="mt-1 line-clamp-2 text-[13px] font-bold leading-[18px] text-[#020617] group-hover:text-[#c2410c]">
+                                        {{ Str::limit($urgentAsp->memo, 90) }}
+                                    </p>
+                                    <div class="mt-1.5 flex items-center justify-between gap-2">
+                                        <span class="truncate text-[11.5px] font-medium text-[#64748b]">
+                                            {{ $urgentAsp->category?->name ?? '—' }}
+                                        </span>
+                                        <span class="inline-flex shrink-0 items-center whitespace-nowrap rounded-[8px] border border-[#fecdd3] bg-[#fff1f2] px-[10px] py-[2px] text-[11px] font-bold leading-[16.5px] text-[#be123c]">
+                                            {{ $overdueLabel }}
+                                        </span>
+                                    </div>
+                                </a>
                             @endforeach
-                        </ul>
+                        </div>
                     @endif
                 </div>
 
-                {{-- Distribusi Beban Aktif & Sentimen (ringkas tanpa kotak pastel berulang) --}}
-                <div class="rounded-[14px] border border-slate-200/90 bg-white p-[18px]">
-                    <div class="flex items-baseline justify-between gap-[8px]">
-                        <h2 class="text-[14px] font-extrabold text-[#020617]">Beban aspirasi aktif</h2>
-                        <span class="font-mono text-[13px] font-extrabold text-[#020617]">{{ $activeCount }} tiket</span>
-                    </div>
-
-                    <div class="mt-[12px] flex h-[8px] w-full gap-[3px] overflow-hidden rounded-full bg-slate-100">
-                        @if ($reviewCount > 0)
-                            <div class="h-full rounded-full bg-[#f97316]" style="width: {{ max(8, $reviewPercent) }}%"></div>
-                        @endif
-                        @if ($validationCount > 0)
-                            <div class="h-full rounded-full bg-[#475569]" style="width: {{ max(8, $validationPercent) }}%"></div>
-                        @endif
-                        @if ($followUpCount > 0)
-                            <div class="h-full rounded-full bg-[#0f766e]" style="width: {{ max(8, $followUpPercent) }}%"></div>
-                        @endif
-                    </div>
-
-                    <dl class="mt-[12px] space-y-[6px] text-[13px]">
-                        <div class="flex items-center justify-between">
-                            <dt class="inline-flex items-center gap-[8px] font-medium text-[#475569]">
-                                <span class="size-[8px] rounded-full bg-[#f97316]"></span>
-                                <span>{{ __('admin.home_legend_review') }}</span>
-                            </dt>
-                            <dd class="font-mono font-bold text-[#020617]">{{ $reviewCount }}</dd>
+                {{-- Kesehatan SLA Penyelesaian (khusus PJ; di KS sudah tampil pada kartu KPI atas) --}}
+                @if (! $isKs)
+                    <div class="rounded-[14px] border border-slate-200/90 bg-white p-[18px]">
+                        <div class="flex items-center justify-between gap-[8px]">
+                            <h2 class="text-[14px] font-extrabold text-[#020617]">Ketercapaian SLA selesai</h2>
+                            <span class="text-[12px] font-semibold text-[#475569]">
+                                Target ≥ 85%
+                            </span>
                         </div>
-                        <div class="flex items-center justify-between">
-                            <dt class="inline-flex items-center gap-[8px] font-medium text-[#475569]">
-                                <span class="size-[8px] rounded-full bg-[#475569]"></span>
-                                <span>{{ __('admin.home_legend_validation') }}</span>
-                            </dt>
-                            <dd class="font-mono font-bold text-[#020617]">{{ $validationCount }}</dd>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <dt class="inline-flex items-center gap-[8px] font-medium text-[#475569]">
-                                <span class="size-[8px] rounded-full bg-[#0f766e]"></span>
-                                <span>Tindak lanjut lapangan</span>
-                            </dt>
-                            <dd class="font-mono font-bold text-[#020617]">{{ $followUpCount }}</dd>
-                        </div>
-                    </dl>
 
-                    {{-- Active Sentiment Snapshot --}}
-                    <div class="mt-4 border-t border-slate-200/80 pt-3">
-                        <p class="text-[12px] font-bold text-[#475569]">Sentimen tiket aktif</p>
-                        <dl class="mt-2 grid grid-cols-3 gap-2 text-[12px]">
-                            <div class="flex flex-col">
-                                <dd class="font-mono text-[15px] font-extrabold text-[#be123c]">{{ $activeSentiments['negatif'] }}</dd>
-                                <dt class="font-medium text-[#475569]">Negatif</dt>
-                            </div>
-                            <div class="flex flex-col">
-                                <dd class="font-mono text-[15px] font-extrabold text-[#0f172a]">{{ $activeSentiments['netral'] }}</dd>
-                                <dt class="font-medium text-[#475569]">Netral</dt>
-                            </div>
-                            <div class="flex flex-col">
-                                <dd class="font-mono text-[15px] font-extrabold text-[#047857]">{{ $activeSentiments['positif'] }}</dd>
-                                <dt class="font-medium text-[#475569]">Positif</dt>
-                            </div>
-                        </dl>
+                        <div class="mt-[10px] flex items-baseline justify-between">
+                            <p class="tabular-nums text-[24px] font-extrabold text-[#020617]">
+                                {{ $slaComplianceRate !== null ? number_format($slaComplianceRate, 1, ',', '.').'%' : '—' }}
+                            </p>
+                            <p class="text-[12px] font-medium text-[#64748b]">
+                                {{ $resolvedOnTime }} / {{ $resolvedTotal }} tepat waktu
+                            </p>
+                        </div>
+
+                        <div class="mt-[8px] h-[6px] w-full overflow-hidden rounded-full bg-slate-100">
+                            <div
+                                class="h-full rounded-full {{ ($slaComplianceRate ?? 0) >= 85 ? 'bg-[#10b981]' : 'bg-[#f97316]' }}"
+                                style="width: {{ min(100, max(0, (int) round($slaComplianceRate ?? 0))) }}%"
+                            ></div>
+                        </div>
                     </div>
-                </div>
+                @endif
             </aside>
         </div>
     </section>

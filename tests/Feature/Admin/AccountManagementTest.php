@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 use App\Enums\ActivationStatus;
 use App\Enums\Role;
-use App\Mail\AccountActivationCodeMail;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
 
 it('hanya mengizinkan PJ mengakses halaman manajemen akun', function (): void {
     $pj = User::factory()->pj()->create();
@@ -29,9 +28,9 @@ it('menghitung tingkat aktivasi akun pengirim dibanding target 75 persen', funct
     $pj = User::factory()->pj()->create();
     User::factory()->ks()->create();
 
-    // 3 aktif, 1 menunggu_aktivasi = 75,0% (capai target 75%)
+    // 3 aktif, 1 belum_aktif = 75,0% (capai target 75%)
     User::factory()->siswa()->count(3)->create(['activation_status' => ActivationStatus::Aktif]);
-    User::factory()->ortu()->menungguAktivasi()->create();
+    User::factory()->ortu()->belumAktif()->create();
 
     $this->actingAs($pj)
         ->get(route('admin.accounts.index'))
@@ -40,7 +39,7 @@ it('menghitung tingkat aktivasi akun pengirim dibanding target 75 persen', funct
         ->assertSee('Capai target 75%')
         ->assertSee('3 dari 4 akun warga sekolah telah aktif.');
 
-    // Tambah 1 belum_aktif -> 3/5 = 60,0% (belum capai target 75%)
+    // Tambah 1 belum_aktif lagi -> 3/5 = 60,0% (belum capai target 75%)
     User::factory()->guru()->belumAktif()->create();
 
     $this->actingAs($pj)
@@ -57,7 +56,8 @@ it('menyaring daftar pengguna berdasarkan status aktivasi, peran, dan pencarian'
         'username' => '00120231029',
         'class_name' => 'XI TKJ 2',
     ]);
-    $ratna = User::factory()->ortu()->menungguAktivasi()->create([
+    $ratna = User::factory()->ortu()->create([
+        'activation_status' => ActivationStatus::Aktif,
         'name' => 'Ratna Sari',
         'username' => '00220231044',
     ]);
@@ -67,10 +67,10 @@ it('menyaring daftar pengguna berdasarkan status aktivasi, peran, dan pencarian'
     ]);
 
     $this->actingAs($pj)
-        ->get(route('admin.accounts.index', ['status' => ActivationStatus::MenungguAktivasi->value]))
+        ->get(route('admin.accounts.index', ['status' => ActivationStatus::BelumAktif->value]))
         ->assertOk()
-        ->assertSee($ratna->name)
-        ->assertDontSee($nadia->name)
+        ->assertSee($nadia->name)
+        ->assertDontSee($ratna->name)
         ->assertDontSee($budi->name);
 
     $this->actingAs($pj)
@@ -130,61 +130,40 @@ it('memperbarui email pengguna satuan oleh PJ', function (): void {
     expect($siswa->fresh()->email)->toBe('baru.aktif@siswa.baitulaziz.sch.id');
 });
 
-it('mengirim kode aktivasi berisi username dan tautan reset sandi melalui email', function (): void {
-    Mail::fake();
-
+it('memperbarui email akun yang sudah aktif, misalnya saat salah ketik', function (): void {
     $pj = User::factory()->pj()->create();
-    $belumAktif = User::factory()->siswa()->belumAktif()->create([
-        'username' => '00120249999',
-        'email' => 'siswa.baru@baitulaziz.sch.id',
-    ]);
-    $sudahAktif = User::factory()->siswa()->create([
-        'email' => 'sudah.aktif@baitulaziz.sch.id',
+    $siswa = User::factory()->siswa()->create([
+        'activation_status' => ActivationStatus::Aktif,
+        'email' => 'nadia.ptri@gmial.com',
     ]);
 
     $this->actingAs($pj)
-        ->post(route('admin.accounts.send-code'), [
-            'user_ids' => [$belumAktif->id, $sudahAktif->id],
-        ])
+        ->get(route('admin.accounts.index'))
+        ->assertOk()
+        ->assertSee($siswa->name)
+        ->assertSee(__('accounts.btn_edit_email'));
+
+    $this->actingAs($pj)
+        ->patch(route('admin.accounts.email', $siswa), ['email' => 'nadia.putri@gmail.com'])
         ->assertRedirect();
 
-    Mail::assertSent(AccountActivationCodeMail::class, 1);
-    Mail::assertSent(AccountActivationCodeMail::class, function (AccountActivationCodeMail $mail) use ($belumAktif): bool {
-        return $mail->hasTo($belumAktif->email)
-            && $mail->user->username === '00120249999'
-            && str_contains($mail->resetUrl, 'reset-password');
-    });
+    expect($siswa->fresh()->email)->toBe('nadia.putri@gmail.com')
+        ->and($siswa->fresh()->activation_status)->toBe(ActivationStatus::Aktif);
 });
 
-it('mengaktifkan akun satuan dan massal serta mencatat waktu dan petugas aktivasi', function (): void {
+it('tidak lagi menyediakan kirim kode dan aktivasi manual oleh PJ', function (): void {
     $pj = User::factory()->pj()->create();
-    $userA = User::factory()->siswa()->menungguAktivasi()->create();
-    $userB = User::factory()->ortu()->menungguAktivasi()->create();
-    $userC = User::factory()->guru()->belumAktif()->create();
+    User::factory()->siswa()->belumAktif()->create();
 
-    // Aktivasi satuan
+    expect(Route::has('admin.accounts.send-code'))->toBeFalse()
+        ->and(Route::has('admin.accounts.activate'))->toBeFalse();
+
     $this->actingAs($pj)
-        ->post(route('admin.accounts.activate'), [
-            'user_ids' => [$userC->id],
-        ])
-        ->assertRedirect();
+        ->get(route('admin.accounts.index'))
+        ->assertOk()
+        ->assertDontSee('Kirim kode')
+        ->assertDontSee('Aktifkan')
+        ->assertSee(__('accounts.awaiting_registration'));
 
-    $userC->refresh();
-    expect($userC->activation_status)->toBe(ActivationStatus::Aktif)
-        ->and($userC->activated_at)->not->toBeNull()
-        ->and($userC->activated_by)->toBe($pj->id);
-
-    // Aktivasi massal semua menunggu_aktivasi
-    $this->actingAs($pj)
-        ->post(route('admin.accounts.activate'), [
-            'scope' => 'menunggu_aktivasi',
-        ])
-        ->assertRedirect();
-
-    foreach ([$userA, $userB] as $target) {
-        $target->refresh();
-        expect($target->activation_status)->toBe(ActivationStatus::Aktif)
-            ->and($target->activated_at)->not->toBeNull()
-            ->and($target->activated_by)->toBe($pj->id);
-    }
+    $this->actingAs($pj)->post('/admin/akun/activate', ['scope' => 'belum_aktif'])->assertNotFound();
 });

@@ -24,7 +24,17 @@ class NewPasswordController extends Controller
      */
     public function create(Request $request): View
     {
-        return view('auth.reset-password', ['request' => $request]);
+        // Same token page serves first-time activation (registration link) and forgotten passwords.
+        $email = $request->string('email')->toString();
+        $isActivation = $email !== '' && User::query()
+            ->where('email', $email)
+            ->where('activation_status', '!=', ActivationStatus::Aktif->value)
+            ->exists();
+
+        return view('auth.reset-password', [
+            'request' => $request,
+            'isActivation' => $isActivation,
+        ]);
     }
 
     /**
@@ -40,21 +50,22 @@ class NewPasswordController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $isPendingActivation = false;
+        $wasActivated = false;
 
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user) use ($request, &$isPendingActivation): void {
+            function (User $user) use ($request, &$wasActivated): void {
                 $attributes = [
                     'password' => Hash::make((string) $request->string('password')),
                     'remember_token' => Str::random(60),
                 ];
 
-                if ($user->activation_status === ActivationStatus::BelumAktif) {
-                    $attributes['activation_status'] = ActivationStatus::MenungguAktivasi;
-                    $isPendingActivation = true;
-                } elseif ($user->activation_status === ActivationStatus::MenungguAktivasi) {
-                    $isPendingActivation = true;
+                // Opening the emailed link proves ownership of the registered email: activate directly.
+                if ($user->activation_status !== ActivationStatus::Aktif) {
+                    $attributes['activation_status'] = ActivationStatus::Aktif;
+                    $attributes['activated_at'] = now();
+                    $attributes['activated_by'] = null;
+                    $wasActivated = true;
                 }
 
                 $user->forceFill($attributes)->save();
@@ -64,7 +75,7 @@ class NewPasswordController extends Controller
         );
 
         if ($status === Password::PASSWORD_RESET) {
-            $messageKey = $isPendingActivation ? 'passwords.activation_submitted' : $status;
+            $messageKey = $wasActivated ? 'register.activated' : $status;
 
             return redirect()->route('login')->with('status', __($messageKey));
         }

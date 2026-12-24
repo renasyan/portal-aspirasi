@@ -61,14 +61,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    public function menungguAktivasi(): static
-    {
-        return $this->state(fn (array $attributes): array => [
-            'activation_status' => ActivationStatus::MenungguAktivasi,
-            'activated_at' => null,
-        ]);
-    }
-
     public function withRole(Role $role): static
     {
         return $this

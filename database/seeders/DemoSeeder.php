@@ -228,7 +228,7 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * Seeds 85 submitters: 60 active (40 siswa, 12 ortu, 8 guru), 20 belum_aktif, 5 menunggu_aktivasi.
+     * Seeds 85 submitters: 60 active (40 siswa, 12 ortu, 8 guru), 25 belum_aktif.
      *
      * @return array{siswa: list<User>, ortu: list<User>, guru: list<User>}
      */
@@ -335,15 +335,15 @@ class DemoSeeder extends Seeder
             );
         }
 
-        // 5 menunggu_aktivasi submitters (3 siswa, 1 ortu, 1 guru)
+        // 5 more belum_aktif submitters (3 siswa, 1 ortu, 1 guru) that have not registered yet
         for ($i = 55; $i <= 57; $i++) {
             $this->createUser(
                 username: sprintf('001202600%04d', $i),
-                name: sprintf('Siswa Menunggu Aktivasi %02d', $i - 54),
-                email: sprintf('siswa.menunggu.%02d@smkitbaitulaziz.sch.id', $i - 54),
+                name: sprintf('Siswa Belum Registrasi %02d', $i - 54),
+                email: sprintf('siswa.baru.%02d@smkitbaitulaziz.sch.id', $i - 54),
                 className: $classes[($i - 1) % count($classes)],
                 role: Role::Siswa,
-                status: ActivationStatus::MenungguAktivasi,
+                status: ActivationStatus::BelumAktif,
                 passwordHash: $passwordHash,
                 createdAt: $baseCreated,
                 activatedAt: null,
@@ -353,11 +353,11 @@ class DemoSeeder extends Seeder
 
         $this->createUser(
             username: '0022026000017',
-            name: 'Orang Tua Menunggu Aktivasi 01',
-            email: 'ortu.menunggu.01@smkitbaitulaziz.sch.id',
+            name: 'Orang Tua Belum Registrasi 01',
+            email: 'ortu.baru.01@smkitbaitulaziz.sch.id',
             className: null,
             role: Role::Ortu,
-            status: ActivationStatus::MenungguAktivasi,
+            status: ActivationStatus::BelumAktif,
             passwordHash: $passwordHash,
             createdAt: $baseCreated,
             activatedAt: null,
@@ -366,11 +366,11 @@ class DemoSeeder extends Seeder
 
         $this->createUser(
             username: '198501012010011011',
-            name: 'Guru Menunggu Aktivasi 01, S.Pd.',
-            email: 'guru.menunggu.01@smkitbaitulaziz.sch.id',
+            name: 'Guru Belum Registrasi 01, S.Pd.',
+            email: 'guru.baru.01@smkitbaitulaziz.sch.id',
             className: null,
             role: Role::Guru,
-            status: ActivationStatus::MenungguAktivasi,
+            status: ActivationStatus::BelumAktif,
             passwordHash: $passwordHash,
             createdAt: $baseCreated,
             activatedAt: null,

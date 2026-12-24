@@ -540,6 +540,14 @@
                                             @endif
                                         </a>
                                     </th>
+                                    <th class="whitespace-nowrap px-[12px] py-[12px]">
+                                        <a href="{{ $sortUrl('date') }}" class="inline-flex items-center gap-[4px] hover:text-[#020617]">
+                                            <span>Tanggal masuk</span>
+                                            @if ($filters['sort'] === 'date')
+                                                <span class="text-[#c2410c]">{{ $filters['dir'] === 'asc' ? '↑' : '↓' }}</span>
+                                            @endif
+                                        </a>
+                                    </th>
                                     <th class="px-[12px] py-[12px]">
                                         <a href="{{ $sortUrl('status') }}" class="inline-flex items-center gap-[4px] hover:text-[#020617]">
                                             <span>Status</span>
@@ -595,7 +603,7 @@
                                         @endif
 
                                         {{-- Aspirasi (judul singkat maks 2 baris + kategori · #kode) --}}
-                                        <td class="max-w-[460px] {{ $isPj ? 'px-[12px]' : 'pl-[16px] pr-[12px]' }} py-[12px] align-top">
+                                        <td class="max-w-[420px] {{ $isPj ? 'px-[12px]' : 'pl-[16px] pr-[12px]' }} py-[12px] align-top">
                                             <p class="line-clamp-2 text-[14px] font-bold leading-[20px] text-[#020617]">
                                                 {{ $headline }}
                                             </p>
@@ -604,6 +612,14 @@
                                                 <span class="text-slate-300" aria-hidden="true">·</span>
                                                 <span class="font-mono font-semibold text-[#334155]">#{{ $aspiration->ticket_code }}</span>
                                             </p>
+                                        </td>
+
+                                        {{-- Tanggal masuk --}}
+                                        <td class="whitespace-nowrap px-[12px] py-[12px] align-top text-[13px] font-medium text-[#475569]">
+                                            {{ $aspiration->created_at?->timezone(config('aspirasi.timezone', 'Asia/Jakarta'))->locale('id')->translatedFormat('d M Y') }}
+                                            <span class="block text-[11.5px] text-[#64748b]">
+                                                {{ $aspiration->created_at?->timezone(config('aspirasi.timezone', 'Asia/Jakarta'))->format('H.i') }} WIB
+                                            </span>
                                         </td>
 
                                         {{-- Status --}}
@@ -668,6 +684,8 @@
                             </h3>
                             <p class="text-[12.5px] font-medium text-[#475569]">
                                 {{ $aspiration->category?->name }}
+                                <span class="text-slate-300" aria-hidden="true">·</span>
+                                <span>{{ $aspiration->created_at?->timezone(config('aspirasi.timezone', 'Asia/Jakarta'))->locale('id')->translatedFormat('d M Y, H.i') }} WIB</span>
                             </p>
                             <div class="flex flex-wrap items-center justify-between gap-[8px]">
                                 <span class="text-[12.5px] font-bold text-[#334155]">

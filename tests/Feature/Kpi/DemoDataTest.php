@@ -40,12 +40,10 @@ it('menyiapkan 2 akun admin dan 85 akun pengirim dengan tingkat aktivasi 70,6 pe
 
     $activeSubmitters = $submitters->where('activation_status', ActivationStatus::Aktif);
     $belumAktif = $submitters->where('activation_status', ActivationStatus::BelumAktif);
-    $menungguAktivasi = $submitters->where('activation_status', ActivationStatus::MenungguAktivasi);
 
     expect($submitters)->toHaveCount(85)
         ->and($activeSubmitters)->toHaveCount(60)
-        ->and($belumAktif)->toHaveCount(20)
-        ->and($menungguAktivasi)->toHaveCount(5)
+        ->and($belumAktif)->toHaveCount(25)
         ->and(round(($activeSubmitters->count() / $submitters->count()) * 100, 1))->toBe(70.6);
 
     expect(User::query()->role(Role::Siswa->value)->where('activation_status', ActivationStatus::Aktif)->count())->toBe(40)
@@ -54,8 +52,7 @@ it('menyiapkan 2 akun admin dan 85 akun pengirim dengan tingkat aktivasi 70,6 pe
 
     // Setiap pengirim aktif mengirim tepat 1 aspirasi, akun non-aktif mengirim 0 aspirasi
     expect($activeSubmitters->every(fn (User $user): bool => $user->aspirations_count === 1))->toBeTrue()
-        ->and($belumAktif->every(fn (User $user): bool => $user->aspirations_count === 0))->toBeTrue()
-        ->and($menungguAktivasi->every(fn (User $user): bool => $user->aspirations_count === 0))->toBeTrue();
+        ->and($belumAktif->every(fn (User $user): bool => $user->aspirations_count === 0))->toBeTrue();
 });
 
 it('memenuhi KPI-01 dan komposisi bulan masuk serta kode tiket kronologis periode 1 Jul sampai 31 Des 2026', function (): void {

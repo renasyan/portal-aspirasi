@@ -72,7 +72,7 @@ class AdminLayout extends Component
     }
 
     /**
-     * Role-scoped secondary sidebar group: PJ sees Manajemen akun; KS sees Pengaturan.
+     * Role-scoped secondary sidebar group: PJ sees Manajemen akun.
      *
      * @return ?array{heading: string, items: list<array{key: string, label: string, icon: string, href: string, active: bool, available: bool}>}
      */
@@ -89,22 +89,6 @@ class AdminLayout extends Component
                         'href' => $this->routeOrFallback('admin.accounts.index'),
                         'active' => $this->resolvedActiveNav === 'akun',
                         'available' => Route::has('admin.accounts.index'),
-                    ],
-                ],
-            ];
-        }
-
-        if ($this->currentRole === Role::Ks) {
-            return [
-                'heading' => __('portal.menu_policy'),
-                'items' => [
-                    [
-                        'key' => 'pengaturan',
-                        'label' => __('portal.nav_admin_settings'),
-                        'icon' => 'cog-6-tooth',
-                        'href' => $this->routeOrFallback('admin.settings.index'),
-                        'active' => $this->resolvedActiveNav === 'pengaturan',
-                        'available' => Route::has('admin.settings.index'),
                     ],
                 ],
             ];
@@ -142,7 +126,6 @@ class AdminLayout extends Component
             request()->routeIs('admin.queue.*', 'admin.aspirations.*') => 'antrean',
             request()->routeIs('admin.kpi.*') => 'kpi',
             request()->routeIs('admin.accounts.*') => 'akun',
-            request()->routeIs('admin.settings.*') => 'pengaturan',
             default => 'beranda',
         };
     }

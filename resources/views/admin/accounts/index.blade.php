@@ -2,16 +2,9 @@
     use App\Enums\ActivationStatus;
     use App\Enums\Role;
 
-    $pageSelectableIds = $users->getCollection()
-        ->filter(fn ($u) => $u->activation_status !== ActivationStatus::Aktif)
-        ->pluck('id')
-        ->values()
-        ->all();
-
     $tabs = [
         ['key' => 'all', 'label' => __('accounts.status_all'), 'count' => $tabCounts['all']],
         ['key' => ActivationStatus::BelumAktif->value, 'label' => __('accounts.status_belum_aktif'), 'count' => $tabCounts[ActivationStatus::BelumAktif->value]],
-        ['key' => ActivationStatus::MenungguAktivasi->value, 'label' => __('accounts.status_menunggu_aktivasi'), 'count' => $tabCounts[ActivationStatus::MenungguAktivasi->value]],
         ['key' => ActivationStatus::Aktif->value, 'label' => __('accounts.status_aktif'), 'count' => $tabCounts[ActivationStatus::Aktif->value]],
     ];
 @endphp
@@ -42,33 +35,20 @@
             class="relative inline-flex size-[44px] items-center justify-center rounded-[12px] border border-slate-200/90 bg-white text-[#1e293b] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
         >
             <x-heroicon-o-bell class="size-[20px]" />
-            @if ($summary['menunggu'] > 0)
-                <span class="absolute right-[11px] top-[10px] size-[8px] rounded-full bg-[#f97316] shadow-[0_0_0_2px_white]"></span>
-            @endif
         </button>
     </x-slot>
 
     <div
         x-data="{
             importOpen: {{ $errors->has('file') ? 'true' : 'false' }},
+            createOpen: {{ $errors->createAccount->any() ? 'true' : 'false' }},
+            createRole: @js(old('role', 'siswa')),
             editOpen: false,
             editUserId: null,
             editUserName: '',
             editUserUsername: '',
             editUserEmail: '',
             editAction: '',
-            selectedIds: [],
-            pageSelectableIds: @js($pageSelectableIds),
-            toggleAll() {
-                if (this.allPageSelected()) {
-                    this.selectedIds = [];
-                } else {
-                    this.selectedIds = [...this.pageSelectableIds];
-                }
-            },
-            allPageSelected() {
-                return this.pageSelectableIds.length > 0 && this.pageSelectableIds.every((id) => this.selectedIds.includes(id));
-            },
             openEditModal(id, name, username, email, action) {
                 this.editUserId = id;
                 this.editUserName = name;
@@ -102,36 +82,19 @@
                     @click="importOpen = true"
                     class="inline-flex h-[44px] items-center gap-[8px] rounded-[12px] border border-slate-200/90 bg-white px-[16px] text-[12px] font-bold leading-[16px] text-[#1e293b] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
                 >
-                    <x-heroicon-o-plus class="size-[16px] text-[#334155]" />
-                    <span>{{ __('accounts.btn_import_email') }}</span>
+                    <x-heroicon-o-arrow-up-tray class="size-[16px] text-[#334155]" />
+                    <span>{{ __('accounts.btn_import_csv') }}</span>
                 </button>
 
-                <form method="POST" action="{{ route('admin.accounts.send-code') }}">
-                    @csrf
-                    <input type="hidden" name="scope" value="belum_aktif" />
-                    <button
-                        type="submit"
-                        @disabled($summary['belum_aktif'] === 0)
-                        class="inline-flex h-[44px] items-center gap-[8px] rounded-[12px] bg-[#f97316] px-[16px] text-[12px] font-extrabold leading-[16px] text-[#0f172a] shadow-[0_8px_16px_-6px_rgba(249,115,22,0.45)] transition hover:bg-[#ea580c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        <x-heroicon-o-paper-airplane class="size-[16px]" />
-                        <span>{{ __('accounts.btn_send_all_codes', ['count' => $summary['belum_aktif']]) }}</span>
-                    </button>
-                </form>
+                <button
+                    type="button"
+                    @click="createOpen = true"
+                    class="inline-flex h-[44px] items-center gap-[8px] rounded-[12px] bg-[#f97316] px-[16px] text-[12px] font-extrabold leading-[16px] text-[#0f172a] shadow-[0_8px_16px_-6px_rgba(249,115,22,0.45)] transition hover:bg-[#ea580c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                >
+                    <x-heroicon-o-user-plus class="size-[16px]" />
+                    <span>{{ __('accounts.btn_add_account') }}</span>
+                </button>
 
-                @if ($summary['menunggu'] > 0)
-                    <form method="POST" action="{{ route('admin.accounts.activate') }}">
-                        @csrf
-                        <input type="hidden" name="scope" value="menunggu_aktivasi" />
-                        <button
-                            type="submit"
-                            class="inline-flex h-[44px] items-center gap-[8px] rounded-[12px] border border-[#a7f3d0] bg-[#ecfdf5] px-[16px] text-[12px] font-bold leading-[16px] text-[#065f46] transition hover:bg-[#d1fae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981]/50"
-                        >
-                            <x-heroicon-o-check-badge class="size-[16px]" />
-                            <span>{{ __('accounts.btn_activate_all_pending', ['count' => $summary['menunggu']]) }}</span>
-                        </button>
-                    </form>
-                @endif
             </div>
         </section>
 
@@ -204,20 +167,17 @@
                     <div
                         class="flex h-[12px] w-full gap-[4px] overflow-hidden rounded-full bg-[#f1f5f9]"
                         role="img"
-                        aria-label="Proporsi status aktivasi: {{ $summary['aktif'] }} aktif, {{ $summary['menunggu'] }} menunggu aktivasi, {{ $summary['belum_aktif'] }} belum aktif"
+                        aria-label="Proporsi status aktivasi: {{ $summary['aktif'] }} aktif, {{ $summary['belum_aktif'] }} belum aktif"
                     >
                         @if ($summary['aktif_pct'] > 0)
                             <div class="h-full rounded-l-full bg-[#10b981]" style="width: {{ $summary['aktif_pct'] }}%"></div>
-                        @endif
-                        @if ($summary['menunggu_pct'] > 0)
-                            <div class="h-full bg-[#f97316]" style="width: {{ $summary['menunggu_pct'] }}%"></div>
                         @endif
                         @if ($summary['belum_pct'] > 0)
                             <div class="h-full rounded-r-full bg-[#cbd5e1]" style="width: {{ $summary['belum_pct'] }}%"></div>
                         @endif
                     </div>
 
-                    <div class="mt-[14px] grid grid-cols-3 gap-[12px]">
+                    <div class="mt-[14px] grid grid-cols-2 gap-[12px]">
                         <div>
                             <div class="flex items-center gap-[6px]">
                                 <span class="size-[10px] shrink-0 rounded-full bg-[#10b981]"></span>
@@ -230,17 +190,6 @@
                             </p>
                         </div>
 
-                        <div>
-                            <div class="flex items-center gap-[6px]">
-                                <span class="size-[10px] shrink-0 rounded-full bg-[#f97316]"></span>
-                                <span class="text-[12px] font-medium leading-[16px] text-[#475569]">
-                                    {{ __('accounts.status_menunggu_aktivasi') }}
-                                </span>
-                            </div>
-                            <p class="mt-[2px] text-[18px] font-extrabold leading-[28px] text-[#020617]">
-                                {{ $summary['menunggu'] }}
-                            </p>
-                        </div>
 
                         <div>
                             <div class="flex items-center gap-[6px]">
@@ -348,51 +297,6 @@
                 </div>
             </form>
 
-            {{-- Bulk selection toolbar --}}
-            @if (count($pageSelectableIds) > 0)
-                <div class="flex flex-wrap items-center justify-between gap-[12px] border-b border-[#f1f5f9] bg-[#f8fafc]/60 px-[20px] py-[10px]">
-                    <label class="inline-flex cursor-pointer items-center gap-[8px] text-[12px] font-semibold text-[#334155]">
-                        <input
-                            type="checkbox"
-                            :checked="allPageSelected()"
-                            @change="toggleAll()"
-                            class="size-[16px] rounded border-slate-300 text-[#f97316] focus:ring-[#f97316]"
-                        />
-                        <span>{{ __('accounts.select_all_page') }}</span>
-                    </label>
-
-                    <div x-show="selectedIds.length > 0" x-cloak class="flex flex-wrap items-center gap-[8px]">
-                        <form method="POST" action="{{ route('admin.accounts.send-code') }}">
-                            @csrf
-                            <template x-for="id in selectedIds" :key="'send-' + id">
-                                <input type="hidden" name="user_ids[]" :value="id" />
-                            </template>
-                            <button
-                                type="submit"
-                                class="inline-flex h-[36px] items-center gap-[6px] rounded-[10px] border border-slate-200/90 bg-white px-[12px] text-[12px] font-bold text-[#0f172a] hover:bg-slate-50"
-                            >
-                                <x-heroicon-o-envelope class="size-[15px]" />
-                                <span x-text="'Kirim kode (' + selectedIds.length + ')'"></span>
-                            </button>
-                        </form>
-
-                        <form method="POST" action="{{ route('admin.accounts.activate') }}">
-                            @csrf
-                            <template x-for="id in selectedIds" :key="'act-' + id">
-                                <input type="hidden" name="user_ids[]" :value="id" />
-                            </template>
-                            <button
-                                type="submit"
-                                class="inline-flex h-[36px] items-center gap-[6px] rounded-[10px] bg-[#10b981] px-[12px] text-[12px] font-bold text-white hover:bg-[#059669]"
-                            >
-                                <x-heroicon-o-check-circle class="size-[15px]" />
-                                <span x-text="'Aktifkan terpilih (' + selectedIds.length + ')'"></span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            @endif
-
             {{-- User Cards --}}
             <div class="grid grid-cols-1 gap-[14px] p-[16px] lg:grid-cols-2">
                 @forelse ($users as $account)
@@ -402,7 +306,6 @@
                         $subtitleParts = array_filter([$roleLabel, $account->class_name], fn (?string $v): bool => filled($v));
                         $badgeClasses = match ($status) {
                             ActivationStatus::Aktif => 'border-[#a7f3d0] bg-[#ecfdf5] text-[#065f46]',
-                            ActivationStatus::MenungguAktivasi => 'border-[#fed7aa] bg-[#fff7ed] text-[#9a3412]',
                             default => 'border-[#e2e8f0] bg-[#f1f5f9] text-[#334155]',
                         };
                     @endphp
@@ -410,15 +313,6 @@
                         <div>
                             <div class="flex items-start justify-between gap-[12px]">
                                 <div class="flex min-w-0 items-start gap-[10px]">
-                                    @if ($status !== ActivationStatus::Aktif)
-                                        <input
-                                            type="checkbox"
-                                            value="{{ $account->id }}"
-                                            x-model.number="selectedIds"
-                                            aria-label="Pilih {{ $account->name }}"
-                                            class="mt-[3px] size-[16px] shrink-0 rounded border-slate-300 text-[#f97316] focus:ring-[#f97316]"
-                                        />
-                                    @endif
                                     <div class="min-w-0">
                                         <h3 class="truncate text-[14px] font-bold leading-[20px] text-[#020617]">
                                             {{ $account->name }}
@@ -461,59 +355,20 @@
                                     <span>{{ __('accounts.already_active') }}</span>
                                 </span>
                             @else
-                                @if ($status === ActivationStatus::MenungguAktivasi)
-                                    <form method="POST" action="{{ route('admin.accounts.activate') }}">
-                                        @csrf
-                                        <input type="hidden" name="user_ids[]" value="{{ $account->id }}" />
-                                        <button
-                                            type="submit"
-                                            class="inline-flex h-[44px] items-center gap-[6px] rounded-[12px] bg-[#10b981] px-[14px] text-[12px] font-bold leading-[16px] text-white transition hover:bg-[#059669]"
-                                        >
-                                            <x-heroicon-o-check class="size-[16px]" />
-                                            <span>{{ __('accounts.btn_activate') }}</span>
-                                        </button>
-                                    </form>
-                                @endif
-
-                                @if (filled($account->email))
-                                    <form method="POST" action="{{ route('admin.accounts.send-code') }}">
-                                        @csrf
-                                        <input type="hidden" name="user_ids[]" value="{{ $account->id }}" />
-                                        <button
-                                            type="submit"
-                                            class="inline-flex h-[44px] items-center gap-[6px] rounded-[12px] border border-slate-200/90 bg-white px-[14px] text-[12px] font-bold leading-[16px] text-[#0f172a] transition hover:bg-slate-50"
-                                        >
-                                            <x-heroicon-o-envelope class="size-[15px] text-[#475569]" />
-                                            <span>
-                                                {{ $status === ActivationStatus::MenungguAktivasi ? __('accounts.btn_resend_code') : __('accounts.btn_send_code') }}
-                                            </span>
-                                        </button>
-                                    </form>
-                                @endif
-
-                                @if ($status === ActivationStatus::BelumAktif)
-                                    <form method="POST" action="{{ route('admin.accounts.activate') }}">
-                                        @csrf
-                                        <input type="hidden" name="user_ids[]" value="{{ $account->id }}" />
-                                        <button
-                                            type="submit"
-                                            class="inline-flex h-[44px] items-center gap-[6px] rounded-[12px] border border-[#a7f3d0] bg-[#ecfdf5] px-[14px] text-[12px] font-bold leading-[16px] text-[#065f46] transition hover:bg-[#d1fae5]"
-                                        >
-                                            <x-heroicon-o-check class="size-[15px]" />
-                                            <span>{{ __('accounts.btn_activate') }}</span>
-                                        </button>
-                                    </form>
-                                @endif
-
-                                <button
-                                    type="button"
-                                    @click="openEditModal({{ $account->id }}, @js($account->name), @js($account->username), @js($account->email ?? ''), @js(route('admin.accounts.email', $account)))"
-                                    class="inline-flex h-[44px] items-center gap-[6px] rounded-[12px] border px-[14px] text-[12px] font-bold leading-[16px] transition {{ filled($account->email) ? 'border-slate-200/90 bg-white text-[#475569] hover:bg-slate-50' : 'border-[#fed7aa] bg-[#fff7ed] text-[#9a3412] hover:bg-[#ffedd5]' }}"
-                                >
-                                    <x-heroicon-o-pencil-square class="size-[15px]" />
-                                    <span>{{ filled($account->email) ? __('accounts.btn_edit_email') : __('accounts.btn_complete_email') }}</span>
-                                </button>
+                                <span class="inline-flex items-center gap-[6px] px-[4px] text-[12px] font-semibold leading-[16px] text-[#64748b]">
+                                    <x-heroicon-o-clock class="size-[16px] text-[#94a3b8]" />
+                                    <span>{{ __('accounts.awaiting_registration') }}</span>
+                                </span>
                             @endif
+
+                            <button
+                                type="button"
+                                @click="openEditModal({{ $account->id }}, @js($account->name), @js($account->username), @js($account->email ?? ''), @js(route('admin.accounts.email', $account)))"
+                                class="ml-auto inline-flex h-[44px] items-center gap-[6px] rounded-[12px] border px-[14px] text-[12px] font-bold leading-[16px] transition {{ filled($account->email) ? 'border-slate-200/90 bg-white text-[#475569] hover:bg-slate-50' : 'border-[#fed7aa] bg-[#fff7ed] text-[#9a3412] hover:bg-[#ffedd5]' }}"
+                            >
+                                <x-heroicon-o-pencil-square class="size-[15px]" />
+                                <span>{{ filled($account->email) ? __('accounts.btn_edit_email') : __('accounts.btn_complete_email') }}</span>
+                            </button>
                         </div>
                     </article>
                 @empty
@@ -595,7 +450,7 @@
         >
             <div
                 @click.outside="importOpen = false"
-                class="w-full max-w-[460px] rounded-[16px] border border-slate-200 bg-white p-[24px] shadow-xl"
+                class="max-h-[calc(100vh-32px)] w-full max-w-[520px] overflow-y-auto rounded-[16px] border border-slate-200 bg-white p-[24px] shadow-xl"
             >
                 <div class="flex items-start justify-between gap-[12px]">
                     <div>
@@ -614,6 +469,31 @@
                     >
                         <x-heroicon-o-x-mark class="size-[18px]" />
                     </button>
+                </div>
+
+                <div class="mt-[16px] flex items-start justify-between gap-[12px] rounded-[12px] border border-[#fed7aa] bg-[#fff7ed] p-[14px]">
+                    <div class="min-w-0">
+                        <p class="text-[13px] font-bold text-[#9a3412]">{{ __('accounts.import_template_title') }}</p>
+                        <p class="mt-[2px] text-[12px] font-medium leading-[17px] text-[#7c2d12]">{{ __('accounts.import_template_desc') }}</p>
+                    </div>
+                    <a
+                        href="{{ route('admin.accounts.template') }}"
+                        class="inline-flex h-[40px] shrink-0 items-center gap-[6px] rounded-[10px] border border-[#fdba74] bg-white px-[12px] text-[12px] font-bold text-[#9a3412] transition hover:bg-[#ffedd5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f97316]/60"
+                    >
+                        <x-heroicon-o-arrow-down-tray class="size-[15px]" />
+                        <span>{{ __('accounts.import_template_button') }}</span>
+                    </a>
+                </div>
+
+                <div class="mt-[12px] rounded-[12px] border border-slate-200 bg-[#f8fafc] p-[14px]">
+                    <p class="text-[12px] font-bold text-[#0f172a]">{{ __('accounts.import_rules_title') }}</p>
+                    <ul class="mt-[6px] list-disc space-y-[3px] pl-[18px] text-[12px] font-medium leading-[17px] text-[#475569]">
+                        <li>{{ __('accounts.import_rule_role') }}</li>
+                        <li>{{ __('accounts.import_rule_identifier') }}</li>
+                        <li>{{ __('accounts.import_rule_nip') }}</li>
+                        <li>{{ __('accounts.import_rule_email') }}</li>
+                        <li>{{ __('accounts.import_rule_class') }}</li>
+                    </ul>
                 </div>
 
                 <form
@@ -635,9 +515,6 @@
                             required
                             class="mt-[6px] block w-full rounded-[12px] border border-slate-200 bg-[#f8fafc] px-[12px] py-[10px] text-[13px] text-[#334155] file:mr-[12px] file:rounded-[8px] file:border-0 file:bg-[#fff7ed] file:px-[10px] file:py-[6px] file:text-[12px] file:font-bold file:text-[#9a3412]"
                         />
-                        <p class="mt-[6px] text-[12px] font-medium text-[#64748b]">
-                            {{ __('accounts.import_format_hint') }}
-                        </p>
                     </div>
 
                     <div class="flex items-center justify-end gap-[8px] pt-[6px]">
@@ -654,6 +531,130 @@
                         >
                             <x-heroicon-o-arrow-up-tray class="size-[16px]" />
                             <span>{{ __('accounts.import_submit') }}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Create Account Modal --}}
+        <div
+            x-show="createOpen"
+            x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-[16px] backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-modal-title"
+        >
+            <div
+                @click.outside="createOpen = false"
+                class="max-h-[calc(100vh-32px)] w-full max-w-[480px] overflow-y-auto rounded-[16px] border border-slate-200 bg-white p-[24px] shadow-xl"
+            >
+                <div class="flex items-start justify-between gap-[12px]">
+                    <div>
+                        <h2 id="create-modal-title" class="text-[18px] font-extrabold text-[#020617]">
+                            {{ __('accounts.create_modal_title') }}
+                        </h2>
+                        <p class="mt-[4px] text-[13px] font-medium text-[#475569]">
+                            {{ __('accounts.create_modal_desc') }}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="createOpen = false"
+                        aria-label="{{ __('accounts.cancel') }}"
+                        class="inline-flex size-[36px] items-center justify-center rounded-[10px] border border-slate-200 text-[#475569] hover:bg-slate-50"
+                    >
+                        <x-heroicon-o-x-mark class="size-[18px]" />
+                    </button>
+                </div>
+
+                @if ($errors->createAccount->any())
+                    <div role="alert" class="mt-[14px] rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-[14px] py-[10px] text-[12px] font-semibold text-[#991b1b]">
+                        <ul class="list-disc space-y-[2px] pl-[18px]">
+                            @foreach ($errors->createAccount->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('admin.accounts.store') }}" class="mt-[18px] space-y-[14px]">
+                    @csrf
+
+                    <fieldset>
+                        <legend class="block text-[13px] font-bold text-[#0f172a]">{{ __('accounts.create_role_label') }}</legend>
+                        <div class="mt-[6px] grid grid-cols-3 gap-[8px]">
+                            @foreach ([Role::Siswa, Role::Ortu, Role::Guru] as $roleOption)
+                                <label
+                                    class="flex h-[44px] cursor-pointer items-center justify-center rounded-[12px] border text-[13px] font-bold transition"
+                                    :class="createRole === '{{ $roleOption->value }}' ? 'border-[#f97316] bg-[#fff7ed] text-[#9a3412]' : 'border-slate-200 bg-white text-[#334155] hover:bg-slate-50'"
+                                >
+                                    <input type="radio" name="role" value="{{ $roleOption->value }}" x-model="createRole" class="sr-only" />
+                                    <span>{{ $roleOption->label() }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+
+                    <div>
+                        <label for="create_identifier" class="block text-[13px] font-bold text-[#0f172a]">
+                            <span x-show="createRole !== 'guru'">{{ __('accounts.create_identifier_label_nisn') }}</span>
+                            <span x-show="createRole === 'guru'" x-cloak>{{ __('accounts.create_identifier_label_nip') }}</span>
+                        </label>
+                        <div class="mt-[6px] flex h-[46px] items-center overflow-hidden rounded-[12px] border border-slate-200 bg-[#f8fafc] focus-within:border-[#f97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#f97316]/20">
+                            <span
+                                x-show="createRole !== 'guru'"
+                                x-text="createRole === 'ortu' ? '002' : '001'"
+                                class="border-r border-slate-300/80 pl-[12px] pr-[10px] font-mono text-[13px] font-bold text-[#475569]"
+                            ></span>
+                            <input
+                                id="create_identifier"
+                                name="identifier"
+                                type="text"
+                                inputmode="numeric"
+                                value="{{ old('identifier') }}"
+                                required
+                                :maxlength="createRole === 'guru' ? 30 : 10"
+                                class="h-full w-full min-w-0 border-0 bg-transparent px-[12px] font-mono text-[14px] font-semibold text-[#0f172a] focus:outline-none focus:ring-0"
+                            />
+                        </div>
+                        <p class="mt-[6px] text-[12px] font-medium text-[#64748b]">
+                            <span x-show="createRole === 'siswa'">{{ __('accounts.create_identifier_hint_siswa') }}</span>
+                            <span x-show="createRole === 'ortu'" x-cloak>{{ __('accounts.create_identifier_hint_ortu') }}</span>
+                            <span x-show="createRole === 'guru'" x-cloak>{{ __('accounts.create_identifier_hint_guru') }}</span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="create_name" class="block text-[13px] font-bold text-[#0f172a]">{{ __('accounts.create_name_label') }}</label>
+                        <input id="create_name" name="name" type="text" value="{{ old('name') }}" required maxlength="255" class="mt-[6px] block h-[46px] w-full rounded-[12px] border border-slate-200 bg-[#f8fafc] px-[12px] text-[14px] font-semibold text-[#0f172a] focus:border-[#f97316] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#f97316]/20" />
+                    </div>
+
+                    <div>
+                        <label for="create_email" class="block text-[13px] font-bold text-[#0f172a]">{{ __('accounts.create_email_label') }}</label>
+                        <input id="create_email" name="email" type="email" value="{{ old('email') }}" required maxlength="255" placeholder="nama@gmail.com" class="mt-[6px] block h-[46px] w-full rounded-[12px] border border-slate-200 bg-[#f8fafc] px-[12px] text-[14px] font-semibold text-[#0f172a] focus:border-[#f97316] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#f97316]/20" />
+                    </div>
+
+                    <div x-show="createRole === 'siswa'">
+                        <label for="create_class" class="block text-[13px] font-bold text-[#0f172a]">{{ __('accounts.create_class_label') }}</label>
+                        <input id="create_class" name="class_name" type="text" value="{{ old('class_name') }}" maxlength="50" placeholder="cth. X RPL 1" :disabled="createRole !== 'siswa'" class="mt-[6px] block h-[46px] w-full rounded-[12px] border border-slate-200 bg-[#f8fafc] px-[12px] text-[14px] font-semibold text-[#0f172a] focus:border-[#f97316] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#f97316]/20" />
+                    </div>
+
+                    <div class="flex items-center justify-end gap-[8px] pt-[6px]">
+                        <button
+                            type="button"
+                            @click="createOpen = false"
+                            class="inline-flex h-[44px] items-center rounded-[12px] border border-slate-200 bg-white px-[16px] text-[13px] font-bold text-[#334155] hover:bg-slate-50"
+                        >
+                            {{ __('accounts.cancel') }}
+                        </button>
+                        <button
+                            type="submit"
+                            class="inline-flex h-[44px] items-center gap-[8px] rounded-[12px] bg-[#f97316] px-[18px] text-[13px] font-extrabold text-[#0f172a] hover:bg-[#ea580c] hover:text-white"
+                        >
+                            <x-heroicon-o-user-plus class="size-[16px]" />
+                            <span>{{ __('accounts.create_submit') }}</span>
                         </button>
                     </div>
                 </form>
